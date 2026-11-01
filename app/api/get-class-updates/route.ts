@@ -157,11 +157,7 @@ export async function GET(request: NextRequest) {
       new Set([...SUPPORTED_CLASS_UPDATE_MONTHS, ...Object.keys(monthItems)])
     ).sort().reverse();
     const selectedYearMonth = requestedYearMonth;
-    const selectedItems =
-      monthItems[selectedYearMonth] ??
-      monthItems[DEFAULT_YEAR_MONTH] ??
-      monthItems[months[0]] ??
-      result;
+    const selectedItems = monthItems[selectedYearMonth] ?? result;
 
     for (const classKey of Object.keys(selectedItems) as ClassKey[]) {
       result[classKey] = selectedItems[classKey];

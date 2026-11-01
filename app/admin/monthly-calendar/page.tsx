@@ -130,15 +130,15 @@ export default function MonthlyCalendarAdminPage() {
   const [isMobile, setIsMobile] = useState(false);
 
   const [yearMonth, setYearMonth] = useState(OPERATING_YEAR_MONTH);
-  const [year, setYear] = useState(2026);
-  const [month, setMonth] = useState(7);
-  const [monWedText, setMonWedText] = useState('6, 11, 13, 18, 20, 27');
-  const [tueThuText, setTueThuText] = useState('7, 12, 14, 19, 21, 26, 28');
+  const [year, setYear] = useState(Number(OPERATING_YEAR_MONTH.slice(0, 4)));
+  const [month, setMonth] = useState(Number(OPERATING_YEAR_MONTH.slice(5)));
+  const [monWedText, setMonWedText] = useState('');
+  const [tueThuText, setTueThuText] = useState('');
   const [sixHundredOnlyText, setSixHundredOnlyText] = useState('');
-  const [monthlyDennyText, setMonthlyDennyText] = useState('8, 16');
+  const [monthlyDennyText, setMonthlyDennyText] = useState('');
   const [specialText, setSpecialText] = useState('');
-  const [d1Text, setD1Text] = useState('30: D-1 특강');
-  const [toeicText, setToeicText] = useState('31');
+  const [d1Text, setD1Text] = useState('');
+  const [toeicText, setToeicText] = useState('');
   const [memo, setMemo] = useState('');
   const [pagodaWeek, setPagodaWeek] = useState<MainPagodaWeek>({
     isEnabled: false,

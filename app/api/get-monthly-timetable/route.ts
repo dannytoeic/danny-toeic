@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { normalizeYearMonth } from '../../../lib/operating-month';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
 
 type TimetableRow = {
@@ -47,12 +48,13 @@ function mapRowToItem(row: MonthlyTimetableRow) {
   };
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const yearMonth = normalizeYearMonth(request.nextUrl.searchParams.get('yearMonth'));
   try {
     const { data, error } = await supabaseAdmin
       .from('monthly_timetable')
       .select('year_month, title, rows, memo, is_current, created_at, updated_at')
-      .eq('is_current', true)
+      .eq('year_month', yearMonth)
       .order('updated_at', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -73,31 +75,11 @@ export async function GET() {
       });
     }
 
-    const { data: fallbackRows, error: fallbackError } = await supabaseAdmin
-      .from('monthly_timetable')
-      .select('year_month, title, rows, memo, is_current, created_at, updated_at')
-      .order('updated_at', { ascending: false })
-      .limit(1);
-
-    if (fallbackError) {
-      console.error('get-monthly-timetable fallback error:', fallbackError);
-
-      return NextResponse.json(
-        { success: false, message: '월간 시간표를 불러오지 못했습니다.' },
-        { status: 500 }
-      );
-    }
-
-    if (!Array.isArray(fallbackRows) || fallbackRows.length === 0) {
-      return NextResponse.json({
-        success: false,
-        message: '등록된 월간 시간표가 없습니다.',
-      });
-    }
-
     return NextResponse.json({
       success: true,
-      item: mapRowToItem(fallbackRows[0] as MonthlyTimetableRow),
+      item: null,
+      yearMonth,
+      message: '월간 시간표가 아직 등록되지 않았습니다.',
     });
   } catch (error) {
     console.error('get-monthly-timetable catch error:', error);

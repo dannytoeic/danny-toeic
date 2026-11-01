@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import { OPERATING_YEAR_MONTH } from '../../../lib/operating-month';
 import {
   StudentClassCalendar,
   StudentClassCalendarItem,
@@ -15,13 +16,13 @@ const DEFAULT_ROWS: StudentClassTimetableRow[] = [
 ].map((time) => ({ time, class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' }));
 
 const emptyCalendar: StudentClassCalendarItem = {
-  yearMonth: '', year: new Date().getFullYear(), month: new Date().getMonth() + 1,
+  yearMonth: OPERATING_YEAR_MONTH, year: Number(OPERATING_YEAR_MONTH.slice(0, 4)), month: Number(OPERATING_YEAR_MONTH.slice(5)),
   monWedDates: [], tueThuDates: [], sixHundredOnlyDates: [], monthlyDennyDates: [],
   specialDates: [], d1SpecialDates: [], toeicTestDates: [], memo: '',
 };
 
 const emptyTimetable: StudentClassTimetableItem = {
-  yearMonth: '', title: '', rows: DEFAULT_ROWS, memo: '',
+  yearMonth: OPERATING_YEAR_MONTH, title: '', rows: DEFAULT_ROWS, memo: '',
 };
 
 function parseDays(value: string) {

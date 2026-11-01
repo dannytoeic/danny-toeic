@@ -1,0 +1,123 @@
+﻿/* eslint-disable @typescript-eslint/no-require-imports */
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const ts = require('typescript');
+function load(file, dependencies) {
+  const module = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  }).outputText, { module, exports: module.exports, Date, URL, console,
+    require: (name) => { assert.ok(name in dependencies, name); return dependencies[name]; } });
+  return module.exports;
+}
+const plain = x => JSON.parse(JSON.stringify(x));
+const operating = load('lib/operating-month.ts', {});
+const visibility = load('lib/student-board-visibility.ts', { './operating-month': operating });
+const response = { NextResponse: { json: (body, options = {}) => ({ body: plain(body), status: options.status || 200 }) } };
+function setup(grants) {
+  const account = { student_id: 'fixture-id', username: 'fixture', password: 'fixture-password', name: 'Fixture', is_active: true, month_key: '2026-10', class_keys: ['600-monwed'] };
+  const document = { rows: Object.entries(grants).map(([year_month, class_keys]) => ({ student_id: account.student_id, username: account.username, year_month, class_keys })) };
+  const reads = [];
+  const client = { from(table) {
+    const filters = {}; let columns = '';
+    const q = {
+      select(value) { columns = value; return q; },
+      eq(k, v) { filters[k] = v; return q; },
+      maybeSingle() { return q; },
+      then(resolve) {
+        reads.push({ table, filters: { ...filters } });
+        if (table === 'student_month_permissions') return Promise.resolve({ error: { code: 'PGRST205' } }).then(resolve);
+        if (table === 'site_notices') return Promise.resolve({ data: { content_text: JSON.stringify(document) } }).then(resolve);
+        if (table === 'student_accounts') {
+          if (columns.includes('class_keys_by_month')) return Promise.resolve({ error: { code: 'PGRST204' } }).then(resolve);
+          return Promise.resolve({ data: account }).then(resolve);
+        }
+        assert.equal(table, 'class_updates');
+        return Promise.resolve({ data: { year_month: filters.year_month, class_key: filters.class_key, global_notice_text: '', cards: [] } }).then(resolve);
+      },
+    }; return q;
+  } };
+  const permissions = load('lib/student-month-permissions.ts', { './supabase-admin': { supabaseAdmin: client } });
+  const dependencies = { 'next/server': response, '../../../lib/supabase-admin': { supabaseAdmin: client },
+    '../../../lib/operating-month': operating, '../../../lib/student-board-visibility': visibility,
+    '../../../lib/student-month-permissions': permissions,
+    '../../../lib/student-class-access-ranges': { accessRangeKey: (...parts) => parts.join('__'), fetchStudentClassAccessRanges: async () => ({ byKey: new Map(), error: null }) } };
+  return { reads,
+    login: load('app/api/student-login/route.ts', dependencies).POST,
+    boards: load('app/api/get-student-boards/route.ts', dependencies).GET,
+    board: load('app/api/get-class-updates-for-student/route.ts', dependencies).GET };
+}
+const req = (path) => ({ nextUrl: new URL(`https://example.test${path}`), headers: { get: () => '' } });
+test('Actual login, board links and board API agree for all four November grants with legacy DB fallback', async () => {
+  for (const key of operating.CLASS_KEYS) {
+    const api = setup({ '2026-10': ['600-monwed'], '2026-11': [key] });
+    const login = await api.login({ json: async () => ({ username: 'fixture', password: 'fixture-password' }) });
+    assert.equal(login.status, 200);
+    assert.equal(login.body.student.monthKey, '2026-11');
+    assert.deepEqual(login.body.student.classKeys, [key]);
+    const boards = await api.boards(req('/api/get-student-boards?username=fixture'));
+    const november = boards.body.boards.filter(x => x.yearMonth === '2026-11');
+    assert.deepEqual(november.map(x => x.classKey), [key]);
+    const board = await api.board(req(`/api/get-class-updates-for-student?username=fixture&classKey=${key}`));
+    assert.equal(board.status, 200);
+    assert.equal(board.body.yearMonth, '2026-11');
+    assert.ok(api.reads.some(x => x.table === 'class_updates' && x.filters.year_month === '2026-11'));
+    const other = operating.CLASS_KEYS.find(x => x !== key);
+    assert.equal((await api.board(req(`/api/get-class-updates-for-student?username=fixture&classKey=${other}`))).status, 403);
+  }
+});
+test('October-only permissions do not create November links or authorize any November board', async () => {
+  const api = setup({ '2026-10': [...operating.CLASS_KEYS] });
+  const login = await api.login({ json: async () => ({ username: 'fixture', password: 'fixture-password' }) });
+  assert.deepEqual(login.body.student.classKeys, []);
+  const boards = await api.boards(req('/api/get-student-boards?username=fixture'));
+  assert.equal(boards.body.boards.filter(x => x.yearMonth === '2026-11').length, 0);
+  for (const key of operating.CLASS_KEYS) assert.equal((await api.board(req(`/api/get-class-updates-for-student?username=fixture&classKey=${key}`))).status, 403);
+  assert.equal(api.reads.some(x => x.table === 'class_updates'), false);
+});
+
+test('Monthly APIs select the requested month and never fall back to October', async () => {
+  for (const kind of ['calendar', 'timetable']) {
+    const reads = [];
+    const client = { from(table) {
+      let month;
+      const q = { select() { return q; }, eq(key, value) { assert.equal(key, 'year_month'); month = value; return q; },
+        order() { return q; }, limit() { return q; }, maybeSingle() {
+          reads.push({ table, month });
+          return Promise.resolve({ data: month === '2026-10' ? { year_month: month, year: 2026, month: 10, rows: [] } : null });
+        } };
+      return q;
+    } };
+    const { GET } = load(`app/api/get-monthly-${kind}/route.ts`, {
+      'next/server': response, '../../../lib/operating-month': operating,
+      '../../../lib/supabase-admin': { supabaseAdmin: client },
+    });
+    assert.equal((await GET(req('/api/schedule'))).body.item, null);
+    const october = await GET(req('/api/schedule?yearMonth=2026-10'));
+    assert.equal(october.body.item.yearMonth, '2026-10');
+    assert.deepEqual(reads.map(x => x.month), ['2026-11', '2026-10']);
+  }
+});
+
+test('Student schedules reuse existing November data and do not show it on October boards', async () => {
+  const client = { from() { return { select() { return this; }, in() {
+    return Promise.resolve({ data: [
+      { notice_key: 'student_class_calendar', content_text: JSON.stringify({ yearMonth: '2026-11', year: 2026, month: 11, monWedDates: [2, 4] }) },
+      { notice_key: 'student_class_timetable', content_text: JSON.stringify({ yearMonth: '2026-11', rows: [{ time: 'fixture-time' }] }) },
+      { notice_key: 'student_class_calendar_2026-09', content_text: JSON.stringify({ yearMonth: '2026-09', year: 2026, month: 9 }) },
+    ] });
+  } }; } };
+  const { GET } = load('app/api/student-class-schedule/route.ts', {
+    'next/server': response, '../../../lib/operating-month': operating,
+    '../../../lib/supabase-admin': { supabaseAdmin: client },
+  });
+  const november = await GET({ url: 'https://example.test/api/student-class-schedule' });
+  assert.equal(november.body.calendar.yearMonth, '2026-11');
+  assert.deepEqual(november.body.calendar.monWedDates, [2, 4]);
+  assert.equal(november.body.timetable.rows[0].time, 'fixture-time');
+  const october = await GET({ url: 'https://example.test/api/student-class-schedule?yearMonth=2026-10' });
+  assert.equal(october.body.calendar, null);
+  assert.equal(october.body.timetable, null);
+});

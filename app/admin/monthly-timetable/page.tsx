@@ -20,20 +20,20 @@ type MonthlyTimetableItem = {
 };
 
 const DEFAULT_ROWS: TimetableRow[] = [
-  { time: '9:30-11:10', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
-  { time: '11:20-12:10', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
-  { time: '12:20-13:10', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
-  { time: '14:30-15:20', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
-  { time: '15:30-16:20', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
-  { time: '17:40-19:20', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
-  { time: '19:30-20:20', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
-  { time: '20:30-21:20', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
+  { time: '', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
+  { time: '', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
+  { time: '', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
+  { time: '', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
+  { time: '', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
+  { time: '', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
+  { time: '', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
+  { time: '', class600MonWed: '', class600TueThu: '', class800MonWed: '', class800TueThu: '' },
 ];
 
 function makeDefaultItem(): MonthlyTimetableItem {
   return {
     yearMonth: OPERATING_YEAR_MONTH,
-    title: '7 July',
+    title: '',
     rows: DEFAULT_ROWS,
     memo: '',
   };

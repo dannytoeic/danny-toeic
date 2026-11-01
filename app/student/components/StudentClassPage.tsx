@@ -419,7 +419,7 @@ export default function StudentClassPage({
 
     async function fetchClassSchedule() {
       try {
-        const response = await fetch('/api/student-class-schedule', { cache: 'no-store' });
+        const response = await fetch(`/api/student-class-schedule?yearMonth=${encodeURIComponent(yearMonth)}`, { cache: 'no-store' });
         const result = await response.json();
         if (result.success) {
           setClassCalendar(result.calendar?.yearMonth ? result.calendar : null);
@@ -431,7 +431,7 @@ export default function StudentClassPage({
     }
 
     fetchClassSchedule();
-  }, [isChecking]);
+  }, [isChecking, yearMonth]);
 
   const pageData = updates[classKey];
   const cards = useMemo<StudentApiCard[]>(() => {

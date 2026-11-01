@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
+import { normalizeYearMonth } from '../../../lib/operating-month';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -74,12 +75,13 @@ function parseJson(value: unknown) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const yearMonth = normalizeYearMonth(new URL(request.url).searchParams.get('yearMonth'));
   try {
     const { data, error } = await supabaseAdmin
       .from('site_notices')
       .select('notice_key, content_text')
-      .in('notice_key', [CALENDAR_KEY, TIMETABLE_KEY]);
+      .in('notice_key', [CALENDAR_KEY, TIMETABLE_KEY, `${CALENDAR_KEY}_${yearMonth}`, `${TIMETABLE_KEY}_${yearMonth}`]);
 
     if (error) {
       console.error('student-class-schedule GET error:', error);
@@ -90,13 +92,19 @@ export async function GET() {
     }
 
     const rows = Array.isArray(data) ? data : [];
-    const calendarRow = rows.find((row) => row.notice_key === CALENDAR_KEY);
-    const timetableRow = rows.find((row) => row.notice_key === TIMETABLE_KEY);
+    const calendar = rows
+      .filter((row) => row.notice_key.startsWith(CALENDAR_KEY))
+      .map((row) => normalizeCalendar(parseJson(row.content_text)))
+      .find((item) => item.yearMonth === yearMonth);
+    const timetable = rows
+      .filter((row) => row.notice_key.startsWith(TIMETABLE_KEY))
+      .map((row) => normalizeTimetable(parseJson(row.content_text)))
+      .find((item) => item.yearMonth === yearMonth);
 
     return NextResponse.json({
       success: true,
-      calendar: calendarRow ? normalizeCalendar(parseJson(calendarRow.content_text)) : null,
-      timetable: timetableRow ? normalizeTimetable(parseJson(timetableRow.content_text)) : null,
+      calendar: calendar ?? null,
+      timetable: timetable ?? null,
     });
   } catch (error) {
     console.error('student-class-schedule GET catch error:', error);
