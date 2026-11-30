@@ -4,7 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AdminShell from '../AdminShell';
 import { getLoggedInAdmin } from '../adminGuard';
-import { MONTH_LABELS, OPERATING_YEAR_MONTH } from '../../../lib/operating-month';
+import {
+  ADMIN_CLASS_OPERATING_YEAR_MONTH,
+  formatYearMonth,
+  SUPPORTED_CLASS_UPDATE_MONTHS,
+} from '../../../lib/operating-month';
 
 type ClassKey = '600-monwed' | '600-tuthu' | '800-monwed' | '800-tuthu';
 
@@ -70,14 +74,6 @@ const CLASS_OPTIONS: Array<{ key: ClassKey; label: string; mode: '600' | '800' }
   { key: '600-tuthu', label: '600 화목반', mode: '600' },
   { key: '800-monwed', label: '800 월수반', mode: '800' },
   { key: '800-tuthu', label: '800 화목반', mode: '800' },
-];
-
-const MONTH_OPTIONS = [
-  { key: '2026-09', label: '2026년 9월' },
-  { key: '2026-08', label: '2026년 8월' },
-  { key: '2026-07', label: '2026년 7월' },
-  { key: '2026-06', label: '2026년 6월' },
-  { key: '2026-05', label: '2026년 5월' },
 ];
 
 function buildEmptyData(): ClassUpdateMap {
@@ -357,10 +353,8 @@ export default function ClassUpdatesAdminPage() {
   const [isMobile, setIsMobile] = useState(false);
 
   const [selectedClassKey, setSelectedClassKey] = useState<ClassKey>('600-monwed');
-  const [selectedYearMonth, setSelectedYearMonth] = useState(OPERATING_YEAR_MONTH);
-  const [availableYearMonths, setAvailableYearMonths] = useState<string[]>([
-    OPERATING_YEAR_MONTH,
-  ]);
+  const [selectedYearMonth, setSelectedYearMonth] = useState(ADMIN_CLASS_OPERATING_YEAR_MONTH);
+  const [availableYearMonths, setAvailableYearMonths] = useState(SUPPORTED_CLASS_UPDATE_MONTHS);
   const [monthDataMap, setMonthDataMap] = useState<MonthlyClassUpdateMap>({});
   const [dataMap, setDataMap] = useState<ClassUpdateMap>(buildEmptyData());
   const [collapsedCardIds, setCollapsedCardIds] = useState<string[]>([]);
@@ -387,16 +381,17 @@ export default function ClassUpdatesAdminPage() {
     setIsChecking(false);
   }, [router]);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (signal: AbortSignal) => {
     setIsLoading(true);
     setMessage('');
 
     try {
       const response = await fetch(
         `/api/get-class-updates?yearMonth=${encodeURIComponent(selectedYearMonth)}`,
-        { cache: 'no-store' }
+        { cache: 'no-store', signal }
       );
       const result = await response.json();
+      if (signal.aborted) return;
 
       if (!result.success) {
         setMessage(result.message ?? '반별 자료를 불러오지 못했습니다.');
@@ -409,45 +404,40 @@ export default function ClassUpdatesAdminPage() {
       const normalizedMonths = normalizeMonthData(result.monthItems ?? {});
       const monthsFromResult = Array.isArray(result.months)
         ? result.months.map((item: unknown) => String(item).trim()).filter(Boolean)
-        : Object.keys(normalizedMonths).sort().reverse();
-      const months =
-        monthsFromResult.length > 0
-          ? monthsFromResult
-          : [String(result.yearMonth ?? OPERATING_YEAR_MONTH)];
-      const resultYearMonth = String(result.yearMonth ?? selectedYearMonth).trim();
-      const nextSelectedYearMonth = months.includes(selectedYearMonth)
-        ? selectedYearMonth
-        : months.includes(resultYearMonth)
-        ? resultYearMonth
-        : months.includes(OPERATING_YEAR_MONTH)
-        ? OPERATING_YEAR_MONTH
-        : months[0];
-      const fallbackData = normalizeData(result.items ?? result.classUpdates ?? {});
-      const nextMonthDataMap =
-        Object.keys(normalizedMonths).length > 0
-          ? normalizedMonths
-          : { [nextSelectedYearMonth]: fallbackData };
-      const normalized = nextMonthDataMap[nextSelectedYearMonth] ?? buildEmptyData();
+        : [];
+      const otherMonths = new Set([
+        ...SUPPORTED_CLASS_UPDATE_MONTHS,
+        ...monthsFromResult,
+        ...Object.keys(normalizedMonths),
+        selectedYearMonth,
+      ]);
+      otherMonths.delete(ADMIN_CLASS_OPERATING_YEAR_MONTH);
+      const normalized = normalizedMonths[selectedYearMonth] ??
+        (result.yearMonth === selectedYearMonth
+          ? normalizeData(result.items ?? result.classUpdates ?? {})
+          : buildEmptyData());
 
-      setAvailableYearMonths(months);
-      setSelectedYearMonth(nextSelectedYearMonth);
-      setMonthDataMap(nextMonthDataMap);
+      setAvailableYearMonths([ADMIN_CLASS_OPERATING_YEAR_MONTH, ...[...otherMonths].sort().reverse()]);
+      setMonthDataMap({ ...normalizedMonths, [selectedYearMonth]: normalized });
       setDataMap(normalized);
       setSavedSnapshot(JSON.stringify(normalized));
     } catch (error) {
+      if (signal.aborted) return;
       console.error(error);
       setMessage('반별 자료를 불러오는 중 오류가 발생했습니다.');
       const empty = buildEmptyData();
       setDataMap(empty);
       setSavedSnapshot(JSON.stringify(empty));
     } finally {
-      setIsLoading(false);
+      if (!signal.aborted) setIsLoading(false);
     }
   }, [selectedYearMonth]);
 
   useEffect(() => {
     if (isChecking) return;
-    loadData();
+    const controller = new AbortController();
+    void loadData(controller.signal);
+    return () => controller.abort();
   }, [isChecking, loadData]);
 
   useEffect(() => {
@@ -1052,9 +1042,7 @@ export default function ClassUpdatesAdminPage() {
               >
                 {availableYearMonths.map((yearMonth) => (
                   <option key={yearMonth} value={yearMonth}>
-                    {MONTH_LABELS[yearMonth] ??
-                      MONTH_OPTIONS.find((option) => option.key === yearMonth)?.label ??
-                      yearMonth}
+                    {formatYearMonth(yearMonth)}
                   </option>
                 ))}
               </select>

@@ -1,7 +1,8 @@
-export const OPERATING_YEAR_MONTH = '2026-12';
+export const OPERATING_YEAR_MONTH = '2026-11';
+export const ADMIN_CLASS_OPERATING_YEAR_MONTH = '2026-12';
 
 export const SUPPORTED_CLASS_UPDATE_MONTHS = [
-  '2026-12',
+  ADMIN_CLASS_OPERATING_YEAR_MONTH,
   '2026-11',
   '2026-10',
   '2026-09',
@@ -11,16 +12,10 @@ export const SUPPORTED_CLASS_UPDATE_MONTHS = [
   '2026-05',
 ];
 
-export const MONTH_LABELS: Record<string, string> = {
-  '2026-12': '2026년 12월',
-  '2026-11': '2026년 11월',
-  '2026-10': '2026년 10월',
-  '2026-09': '2026년 9월',
-  '2026-08': '2026년 8월',
-  '2026-07': '2026년 7월',
-  '2026-06': '2026년 6월',
-  '2026-05': '2026년 5월',
-};
+export function formatYearMonth(yearMonth: string) {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(yearMonth);
+  return match ? `${match[1]}년 ${Number(match[2])}월` : yearMonth;
+}
 
 export const CLASS_KEYS = [
   '600-monwed',

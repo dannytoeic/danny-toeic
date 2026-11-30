@@ -291,7 +291,7 @@ test('Actual page checkbox save calls only the new API and acknowledges success 
   const page = pageHarness(); await page.settle();
   const month = page.nodes().find((n) => n.type === 'select' && n.props.value === '2026-12');
   assert.ok(month);
-  assert.ok(page.nodes().some((n) => n.type === 'option' && n.props.children === '2026년 12월'));
+  assert.ok(page.nodes().some((n) => n.type === 'option' && n.props.value === '2026-12' && n.props.children === '2026년 12월'));
   assert.ok(page.nodes().some((n) => n.type === 'option' && n.props.children === '2026\uB144 11\uC6D4'));
   const boxes = page.nodes().filter((n) => n.type === 'input' && n.props.type === 'checkbox');
   assert.equal(boxes.length, 8);
@@ -347,11 +347,13 @@ test('November permission save starts empty and preserves October and all older 
   assert.equal(fetched.byUsername.get('bob')['2026-11'], undefined);
 });
 
-test('Only the December operating board is visible to students', () => {
+test('October boards remain visible through November 6 KST and November never inherits October grants', () => {
   const visibility = load('lib/student-board-visibility.ts', { './operating-month': operating });
-  const map = { '2026-10': ['600-monwed'], '2026-11': ['600-tuthu'], '2026-12': ['800-tuthu'] };
-  assert.equal(visibility.isStudentBoardMonthVisible('2026-10'), false);
-  assert.equal(visibility.isStudentBoardMonthVisible('2026-11'), false);
-  assert.equal(visibility.isStudentBoardMonthVisible('2026-12'), true);
-  assert.deepEqual(plain(visibility.buildStudentBoardLinks(map)).map(x => [x.yearMonth, x.classKey]), [['2026-12', '800-tuthu']]);
+  const map = { '2026-10': ['600-monwed'], '2026-11': ['800-tuthu'] };
+  const before = new Date('2026-11-06T23:59:59+09:00');
+  assert.deepEqual(plain(visibility.getStudentVisibleYearMonths(before)), ['2026-10', '2026-11']);
+  assert.deepEqual(plain(visibility.buildStudentBoardLinks(map, before)).map(x => [x.yearMonth, x.classKey]), [['2026-10', '600-monwed'], ['2026-11', '800-tuthu']]);
+  const cutoff = new Date('2026-11-07T00:00:00+09:00');
+  assert.deepEqual(plain(visibility.getStudentVisibleYearMonths(cutoff)), ['2026-11']);
+  assert.equal(visibility.buildStudentBoardLinks({ '2026-10': ['600-monwed'] }, cutoff).length, 0);
 });

@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
-import { OPERATING_YEAR_MONTH, SUPPORTED_CLASS_UPDATE_MONTHS, normalizeYearMonth } from '../../../lib/operating-month';
+import { ADMIN_CLASS_OPERATING_YEAR_MONTH, SUPPORTED_CLASS_UPDATE_MONTHS, normalizeYearMonth } from '../../../lib/operating-month';
 
 type ClassKey = '600-monwed' | '600-tuthu' | '800-monwed' | '800-tuthu';
 
-const DEFAULT_YEAR_MONTH = OPERATING_YEAR_MONTH;
+const DEFAULT_YEAR_MONTH = ADMIN_CLASS_OPERATING_YEAR_MONTH;
 
 type ClassUpdateResult = Record<
   ClassKey,
@@ -42,7 +42,8 @@ function isMissingYearMonthError(error: unknown) {
 export async function GET(request: NextRequest) {
   try {
     const requestedYearMonth = normalizeYearMonth(
-      request.nextUrl.searchParams.get('yearMonth')
+      request.nextUrl.searchParams.get('yearMonth'),
+      DEFAULT_YEAR_MONTH
     );
     const requestedClassKey = request.nextUrl.searchParams.get('classKey');
 
