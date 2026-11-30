@@ -1,6 +1,7 @@
-export const OPERATING_YEAR_MONTH = '2026-11';
+export const OPERATING_YEAR_MONTH = '2026-12';
 
 export const SUPPORTED_CLASS_UPDATE_MONTHS = [
+  '2026-12',
   '2026-11',
   '2026-10',
   '2026-09',
@@ -11,6 +12,7 @@ export const SUPPORTED_CLASS_UPDATE_MONTHS = [
 ];
 
 export const MONTH_LABELS: Record<string, string> = {
+  '2026-12': '2026년 12월',
   '2026-11': '2026년 11월',
   '2026-10': '2026년 10월',
   '2026-09': '2026년 9월',
