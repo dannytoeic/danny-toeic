@@ -6,7 +6,7 @@ import AdminShell from '../AdminShell';
 import { getLoggedInAdmin } from '../adminGuard';
 import { buildStudentSavePlan } from '../../../lib/student-account-save-plan';
 import {
-  ADMIN_CLASS_OPERATING_YEAR_MONTH,
+  OPERATING_YEAR_MONTH,
   formatYearMonth,
   SUPPORTED_CLASS_UPDATE_MONTHS,
 } from '../../../lib/operating-month';
@@ -156,7 +156,7 @@ export default function StudentAccountsAdminPage() {
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('');
   const [monthFilter, setMonthFilter] = useState('');
-  const [accessYearMonth, setAccessYearMonth] = useState(ADMIN_CLASS_OPERATING_YEAR_MONTH);
+  const [accessYearMonth, setAccessYearMonth] = useState(OPERATING_YEAR_MONTH);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
 
   useEffect(() => {
@@ -416,7 +416,7 @@ export default function StudentAccountsAdminPage() {
 
   const months = Array.from(
     new Set([
-      ADMIN_CLASS_OPERATING_YEAR_MONTH,
+      OPERATING_YEAR_MONTH,
       ...SUPPORTED_CLASS_UPDATE_MONTHS,
       ...items.map((item) => item.monthKey).filter(Boolean),
       ...items.flatMap((item) => Object.keys(item.classKeysByMonth ?? {})),

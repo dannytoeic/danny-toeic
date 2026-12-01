@@ -6,6 +6,8 @@ import {
 } from '../../../lib/student-month-permissions';
 import { buildStudentBoardLinks } from '../../../lib/student-board-visibility';
 
+export const dynamic = 'force-dynamic';
+
 type StudentRow = {
   student_id: string | null;
   username: string;
@@ -61,10 +63,10 @@ export async function GET(request: NextRequest) {
       permissions
     );
 
-    return NextResponse.json({
-      success: true,
-      boards: buildStudentBoardLinks(classKeysByMonth),
-    });
+    return NextResponse.json(
+      { success: true, boards: buildStudentBoardLinks(classKeysByMonth) },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
   } catch (error) {
     console.error('get-student-boards catch error:', error);
     return NextResponse.json(

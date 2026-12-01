@@ -13,6 +13,8 @@ import {
   normalizeClassKeysByMonth,
 } from '../../../lib/student-month-permissions';
 
+export const dynamic = 'force-dynamic';
+
 type ClassUpdateRow = {
   class_key: string;
   year_month: string | null;
@@ -302,7 +304,7 @@ export async function GET(request: NextRequest) {
     if (!isStudentBoardMonthVisible(yearMonth)) {
       return NextResponse.json(
         { success: false, message: 'This monthly class board is no longer available.' },
-        { status: 403 }
+        { status: 403, headers: { 'Cache-Control': 'private, no-store' } }
       );
     }
 
@@ -415,7 +417,7 @@ export async function GET(request: NextRequest) {
       cards: normalizedCards,
       data: normalizedCards,
       updates,
-    });
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('get-class-updates-for-student catch error:', error);
 

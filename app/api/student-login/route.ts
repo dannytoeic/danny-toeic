@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
         studentId: row.student_id || '',
         name: row.name,
         username: row.username,
-        classKey: row.class_key || classKeys[0] || '',
+        classKey: row.class_key && classKeys.includes(row.class_key) ? row.class_key : classKeys[0] ?? '',
         classKeys,
         classKeysByMonth,
         monthKey: OPERATING_YEAR_MONTH,

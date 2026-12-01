@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import AdminShell from '../AdminShell';
 import { getLoggedInAdmin } from '../adminGuard';
 import {
-  ADMIN_CLASS_OPERATING_YEAR_MONTH,
+  OPERATING_YEAR_MONTH,
   formatYearMonth,
   SUPPORTED_CLASS_UPDATE_MONTHS,
 } from '../../../lib/operating-month';
@@ -353,7 +353,7 @@ export default function ClassUpdatesAdminPage() {
   const [isMobile, setIsMobile] = useState(false);
 
   const [selectedClassKey, setSelectedClassKey] = useState<ClassKey>('600-monwed');
-  const [selectedYearMonth, setSelectedYearMonth] = useState(ADMIN_CLASS_OPERATING_YEAR_MONTH);
+  const [selectedYearMonth, setSelectedYearMonth] = useState(OPERATING_YEAR_MONTH);
   const [availableYearMonths, setAvailableYearMonths] = useState(SUPPORTED_CLASS_UPDATE_MONTHS);
   const [monthDataMap, setMonthDataMap] = useState<MonthlyClassUpdateMap>({});
   const [dataMap, setDataMap] = useState<ClassUpdateMap>(buildEmptyData());
@@ -411,13 +411,13 @@ export default function ClassUpdatesAdminPage() {
         ...Object.keys(normalizedMonths),
         selectedYearMonth,
       ]);
-      otherMonths.delete(ADMIN_CLASS_OPERATING_YEAR_MONTH);
+      otherMonths.delete(OPERATING_YEAR_MONTH);
       const normalized = normalizedMonths[selectedYearMonth] ??
         (result.yearMonth === selectedYearMonth
           ? normalizeData(result.items ?? result.classUpdates ?? {})
           : buildEmptyData());
 
-      setAvailableYearMonths([ADMIN_CLASS_OPERATING_YEAR_MONTH, ...[...otherMonths].sort().reverse()]);
+      setAvailableYearMonths([OPERATING_YEAR_MONTH, ...[...otherMonths].sort().reverse()]);
       setMonthDataMap({ ...normalizedMonths, [selectedYearMonth]: normalized });
       setDataMap(normalized);
       setSavedSnapshot(JSON.stringify(normalized));
