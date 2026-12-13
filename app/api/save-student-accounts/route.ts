@@ -16,6 +16,7 @@ import {
 } from '../../../lib/student-class-access-ranges';
 
 type StudentClassAccessRangeItem = {
+  endCardId?: string | null;
   startCardId?: string | null;
   startOrder?: number | null;
 };
@@ -109,6 +110,7 @@ function normalizeClassAccessRanges(value: unknown) {
       if (!normalizedClassKey) return classAcc;
 
       classAcc[normalizedClassKey] = {
+        endCardId: String(range.endCardId ?? '').trim() || null,
         startCardId: String(range.startCardId ?? '').trim() || null,
         startOrder: Number.isFinite(Number(range.startOrder))
           ? Number(range.startOrder)
@@ -169,6 +171,7 @@ function mapRowToItem(
       for (const classKey of classKeysForMonth) {
         const range = accessRanges.byKey.get(accessRangeKey(studentId, yearMonth, classKey));
         acc[yearMonth][classKey] = {
+          endCardId: range?.endCardId ?? null,
           startCardId: range?.startCardId ?? null,
           startOrder: range?.startOrder ?? null,
         };
@@ -437,6 +440,7 @@ export async function POST(request: NextRequest) {
               studentId,
               yearMonth,
               classKey,
+              endCardId: range.endCardId ?? null,
               startCardId: range.startCardId ?? null,
               startOrder: range.startOrder ?? null,
             };
@@ -454,7 +458,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const hasRestrictedRange = accessRangeRows.some((range) => range.startCardId);
+      const hasRestrictedRange = accessRangeRows.some((range) => range.startCardId || range.endCardId);
       if (hasRestrictedRange && !accessRangeWrite.available) {
         return NextResponse.json(
           {

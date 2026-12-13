@@ -355,3 +355,18 @@ test('Student board policy exposes the December operating month only', () => {
   assert.equal(visibility.isStudentBoardMonthVisible('2026-12'), true);
   assert.deepEqual(plain(visibility.buildStudentBoardLinks(map)).map(x => [x.yearMonth, x.classKey]), [['2026-12', '800-tuthu']]);
 });
+
+test('Ending card changes save independently and clearing the setting persists', () => {
+  const before = { studentId: 's1', id: 'fixture', name: 'Fixture', password: 'fixture', monthKey: '2026-12', expiresAt: '', isActive: true };
+  const draft = (id) => ({ ...before, classAccessRanges: { '2026-12': { '800-tuthu': { endCardId: id } } } });
+  const change = buildStudentSavePlan([draft('end-3')], [before], '2026-12');
+  assert.deepEqual(plain(change.ranges), [{
+    studentId: 's1', yearMonth: '2026-12', classKey: '800-tuthu',
+    endCardId: 'end-3', startCardId: null, startOrder: null,
+  }]);
+  assert.equal(change.accountItems.length, 0);
+  assert.equal(change.permissions.length, 0);
+  const clear = buildStudentSavePlan([draft(null)], [draft('end-3')], '2026-12');
+  assert.equal(clear.ranges.length, 1);
+  assert.equal(clear.ranges[0].endCardId, null);
+});

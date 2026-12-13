@@ -6,6 +6,7 @@ export type StudentClassAccessRange = {
   classKey: string;
   startCardId: string | null;
   startOrder: number | null;
+  endCardId?: string | null;
 };
 
 type StudentClassAccessRangeRow = {
@@ -14,6 +15,7 @@ type StudentClassAccessRangeRow = {
   class_key: string | null;
   start_card_id: string | null;
   start_order: number | null;
+  end_card_id?: string | null;
 };
 
 type FallbackAccessRangeRow = {
@@ -35,7 +37,7 @@ export function isMissingAccessRangesTableError(error: unknown) {
   return (
     code === '42P01' ||
     code === 'PGRST205' ||
-    message.includes('student_class_access_ranges')
+    /relation.*student_class_access_ranges.*does not exist/i.test(message)
   );
 }
 
@@ -50,6 +52,7 @@ function mapRow(row: StudentClassAccessRangeRow): StudentClassAccessRange | null
     studentId,
     yearMonth,
     classKey,
+    endCardId: String(row.end_card_id ?? '').trim() || null,
     startCardId: String(row.start_card_id ?? '').trim() || null,
     startOrder: Number.isFinite(Number(row.start_order)) ? Number(row.start_order) : null,
   };
@@ -74,6 +77,7 @@ function parseFallbackAccessRangeRows(value: unknown): StudentClassAccessRange[]
       student_id: String(row.student_id ?? row.studentId ?? '').trim() || null,
       year_month: String(row.year_month ?? row.yearMonth ?? '').trim() || null,
       class_key: String(row.class_key ?? row.classKey ?? '').trim() || null,
+      end_card_id: String(row.end_card_id ?? row.endCardId ?? '').trim() || null,
       start_card_id: String(row.start_card_id ?? row.startCardId ?? '').trim() || null,
       start_order: Number.isFinite(Number(row.start_order ?? row.startOrder))
         ? Number(row.start_order ?? row.startOrder)
@@ -101,7 +105,7 @@ export async function fetchStudentClassAccessRanges(studentId?: string) {
   const fallbackResult = await fetchFallbackStudentClassAccessRanges(studentId);
   let query = supabaseAdmin
     .from('student_class_access_ranges')
-    .select('student_id, year_month, class_key, start_card_id, start_order');
+    .select('student_id, year_month, class_key, start_card_id, start_order, end_card_id');
 
   const normalizedStudentId = String(studentId ?? '').trim();
   if (normalizedStudentId) {
@@ -145,6 +149,7 @@ export async function upsertStudentClassAccessRanges(ranges: StudentClassAccessR
       student_id: String(range.studentId ?? '').trim(),
       year_month: String(range.yearMonth ?? '').trim(),
       class_key: String(range.classKey ?? '').trim(),
+      end_card_id: String(range.endCardId ?? '').trim() || null,
       start_card_id: String(range.startCardId ?? '').trim() || null,
       start_order: Number.isFinite(Number(range.startOrder)) ? Number(range.startOrder) : null,
       updated_at: new Date().toISOString(),
@@ -153,6 +158,17 @@ export async function upsertStudentClassAccessRanges(ranges: StudentClassAccessR
 
   if (rows.length === 0) {
     return { available: true, error: null, rowsWritten: 0 };
+  }
+
+  for (const row of rows) {
+    if (!row.end_card_id) continue;
+    const { data, error } = await supabaseAdmin.from('class_updates').select('cards')
+      .eq('year_month', row.year_month).eq('class_key', row.class_key).maybeSingle();
+    if (error || !Array.isArray(data?.cards) || !data.cards.some(
+      (card: { id?: unknown } | null) => String(card?.id ?? '').trim() === row.end_card_id
+    )) {
+      return { available: false, error: error ?? new Error('Invalid end card.'), rowsWritten: 0 };
+    }
   }
 
   const { error } = await supabaseAdmin
@@ -225,6 +241,7 @@ async function upsertFallbackStudentClassAccessRanges(ranges: StudentClassAccess
       studentId,
       yearMonth,
       classKey,
+      endCardId: String(range.endCardId ?? '').trim() || null,
       startCardId: String(range.startCardId ?? '').trim() || null,
       startOrder: Number.isFinite(Number(range.startOrder)) ? Number(range.startOrder) : null,
     });
@@ -240,6 +257,7 @@ async function upsertFallbackStudentClassAccessRanges(ranges: StudentClassAccess
           student_id: range.studentId,
           year_month: range.yearMonth,
           class_key: range.classKey,
+          end_card_id: range.endCardId ?? null,
           start_card_id: range.startCardId,
           start_order: range.startOrder,
         })),

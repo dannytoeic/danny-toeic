@@ -247,11 +247,19 @@ function filterCardsByAccessRange(
   cards: ReturnType<typeof normalizeCardForStudent>[],
   range:
     | {
+        endCardId?: string | null;
         startCardId: string | null;
         startOrder: number | null;
       }
     | null
 ) {
+  const endCardId = String(range?.endCardId ?? '').trim();
+  if (endCardId) {
+    const endIndex = cards.findIndex((card) => String(card.id ?? '').trim() === endCardId);
+    // A deleted or unknown boundary must never unlock the entire class.
+    return endIndex < 0 ? [] : cards.slice(0, endIndex + 1);
+  }
+
   if (!range?.startCardId && !range?.startOrder) {
     return cards;
   }

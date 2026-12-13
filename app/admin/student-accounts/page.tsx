@@ -22,7 +22,7 @@ type StudentAccountItem = {
   classKeysByMonth?: Record<string, string[]>;
   classAccessRanges?: Record<
     string,
-    Record<string, { startCardId?: string | null; startOrder?: number | null }>
+    Record<string, { startCardId?: string | null; startOrder?: number | null; endCardId?: string | null }>
   >;
   monthKey: string;
   expiresAt: string;
@@ -307,7 +307,7 @@ export default function StudentAccountsAdminPage() {
   function updateClassAccessRange(
     index: number,
     classKey: string,
-    patch: { startCardId?: string | null; startOrder?: number | null }
+    patch: { startCardId?: string | null; startOrder?: number | null; endCardId?: string | null }
   ) {
     setItems((prev) =>
       prev.map((item, i) => {
@@ -378,7 +378,7 @@ export default function StudentAccountsAdminPage() {
           for (const range of plan.ranges.filter((entry) => entry.studentId === item.studentId)) {
             classAccessRanges[range.yearMonth] = {
               ...classAccessRanges[range.yearMonth],
-              [range.classKey]: { startCardId: range.startCardId, startOrder: range.startOrder },
+              [range.classKey]: { startCardId: range.startCardId, startOrder: range.startOrder, endCardId: range.endCardId },
             };
           }
           return { ...item, classKeysByMonth: before?.classKeysByMonth ?? {}, classAccessRanges };
@@ -836,8 +836,9 @@ export default function StudentAccountsAdminPage() {
                             accessYearMonth,
                             option.key
                           );
-                          const selectedStartCardId = String(
-                            accessRange.startCardId ?? ''
+                          const mode = accessRange.endCardId ? 'until' : accessRange.startCardId ? 'specific' : 'all';
+                          const selectedCardId = String(
+                            (mode === 'until' ? accessRange.endCardId : accessRange.startCardId) ?? ''
                           ).trim();
 
                           return (
@@ -878,7 +879,7 @@ export default function StudentAccountsAdminPage() {
                               {hasAccess ? (
                                 <div style={{ display: 'grid', gap: '6px' }}>
                                   <select
-                                    value={selectedStartCardId ? 'specific' : 'all'}
+                                    value={mode}
                                     onChange={(e) => {
                                       if (realIndex < 0) return;
 
@@ -886,40 +887,47 @@ export default function StudentAccountsAdminPage() {
                                         updateClassAccessRange(realIndex, option.key, {
                                           startCardId: null,
                                           startOrder: null,
+                                          endCardId: null,
                                         });
                                         return;
                                       }
 
-                                      const firstCard = cardOptions[0];
+                                      const card = cardOptions.find((option) => option.id === selectedCardId) ?? cardOptions[0];
+                                      if (!card) return;
+                                      const until = e.target.value === 'until';
                                       updateClassAccessRange(realIndex, option.key, {
-                                        startCardId: firstCard?.id ?? null,
-                                        startOrder: firstCard?.order ?? null,
+                                        startCardId: until ? null : card.id,
+                                        startOrder: until ? null : card.order,
+                                        endCardId: until ? card.id : null,
                                       });
                                     }}
                                     style={{ ...inputStyle, padding: '8px 10px' }}
                                   >
                                     <option value="all">전체 카드</option>
-                                    <option value="specific">특정 카드부터</option>
+                                    <option value="specific" disabled={!cardOptions.length && mode !== 'specific'}>특정 카드부터</option>
+                                    <option value="until" disabled={!cardOptions.length && mode !== 'until'}>특정 카드까지</option>
                                   </select>
 
-                                  {selectedStartCardId ? (
+                                  {mode !== 'all' ? (
                                     <select
-                                      value={selectedStartCardId}
+                                      value={selectedCardId}
                                       onChange={(e) => {
                                         if (realIndex < 0) return;
                                         const selectedCard = cardOptions.find(
                                           (card) => card.id === e.target.value
                                         );
 
+                                        if (!selectedCard) return;
                                         updateClassAccessRange(realIndex, option.key, {
-                                          startCardId: selectedCard?.id ?? null,
-                                          startOrder: selectedCard?.order ?? null,
+                                          startCardId: mode === 'until' ? null : selectedCard.id,
+                                          startOrder: mode === 'until' ? null : selectedCard.order,
+                                          endCardId: mode === 'until' ? selectedCard.id : null,
                                         });
                                       }}
                                       style={{ ...inputStyle, padding: '8px 10px' }}
                                     >
-                                      {cardOptions.length === 0 ? (
-                                        <option value="">생성된 카드 없음</option>
+                                      {!cardOptions.some((card) => card.id === selectedCardId) ? (
+                                        <option value={selectedCardId} disabled>기존 카드 없음 · 다시 선택</option>
                                       ) : null}
                                       {cardOptions.map((card) => (
                                         <option key={card.id} value={card.id}>

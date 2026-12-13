@@ -9,6 +9,7 @@ export type StudentAccountDraft = {
   classKeys?: string[];
   classKeysByMonth?: Record<string, string[]>;
   classAccessRanges?: Record<string, Record<string, {
+    endCardId?: string | null;
     startCardId?: string | null;
     startOrder?: number | null;
   }>>;
@@ -54,8 +55,8 @@ export function buildStudentSavePlan(
   const ranges = items.flatMap((item) => Object.entries(item.classAccessRanges?.[yearMonth] ?? {})
     .flatMap(([classKey, range]) => {
       const before = previous.get(username(item))?.classAccessRanges?.[yearMonth]?.[classKey];
-      const current = { startCardId: range.startCardId ?? null, startOrder: range.startOrder ?? null };
-      const old = { startCardId: before?.startCardId ?? null, startOrder: before?.startOrder ?? null };
+      const current = { endCardId: range.endCardId ?? null, startCardId: range.startCardId ?? null, startOrder: range.startOrder ?? null };
+      const old = { endCardId: before?.endCardId ?? null, startCardId: before?.startCardId ?? null, startOrder: before?.startOrder ?? null };
       return JSON.stringify(current) === JSON.stringify(old) ? [] : [{
         studentId: item.studentId, yearMonth, classKey, ...current,
       }];
