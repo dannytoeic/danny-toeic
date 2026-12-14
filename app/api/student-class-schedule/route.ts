@@ -7,6 +7,22 @@ export const dynamic = 'force-dynamic';
 
 const CALENDAR_KEY = 'student_class_calendar';
 const TIMETABLE_KEY = 'student_class_timetable';
+const YEAR_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+type ScheduleRow = { notice_key: string; content_text: string | null; updated_at?: string | null };
+
+function preferredSchedule<T extends { yearMonth: string }>(
+  rows: ScheduleRow[], key: string, yearMonth: string, normalize: (value: unknown) => T
+) {
+  const monthKey = `${key}_${yearMonth}`;
+  return rows.filter((row) => row.notice_key === key || row.notice_key === monthKey)
+    .map((row) => ({ row, item: normalize(parseJson(row.content_text)) }))
+    .filter(({ item }) => item.yearMonth === yearMonth)
+    .sort((a, b) =>
+      (Date.parse(b.row.updated_at ?? '') || 0) - (Date.parse(a.row.updated_at ?? '') || 0) ||
+      Number(b.row.notice_key === monthKey) - Number(a.row.notice_key === monthKey)
+    )[0]?.item ?? null;
+}
 
 type SpecialDate = { day: number; label: string };
 
@@ -80,7 +96,7 @@ export async function GET(request: Request) {
   try {
     const { data, error } = await supabaseAdmin
       .from('site_notices')
-      .select('notice_key, content_text')
+      .select('notice_key, content_text, updated_at')
       .in('notice_key', [CALENDAR_KEY, TIMETABLE_KEY, `${CALENDAR_KEY}_${yearMonth}`, `${TIMETABLE_KEY}_${yearMonth}`]);
 
     if (error) {
@@ -92,14 +108,8 @@ export async function GET(request: Request) {
     }
 
     const rows = Array.isArray(data) ? data : [];
-    const calendar = rows
-      .filter((row) => row.notice_key.startsWith(CALENDAR_KEY))
-      .map((row) => normalizeCalendar(parseJson(row.content_text)))
-      .find((item) => item.yearMonth === yearMonth);
-    const timetable = rows
-      .filter((row) => row.notice_key.startsWith(TIMETABLE_KEY))
-      .map((row) => normalizeTimetable(parseJson(row.content_text)))
-      .find((item) => item.yearMonth === yearMonth);
+    const calendar = preferredSchedule(rows, CALENDAR_KEY, yearMonth, normalizeCalendar);
+    const timetable = preferredSchedule(rows, TIMETABLE_KEY, yearMonth, normalizeTimetable);
 
     return NextResponse.json({
       success: true,
@@ -123,7 +133,9 @@ export async function POST(request: Request) {
 
     if (type === 'calendar') {
       const calendar = normalizeCalendar(body.item);
-      if (!calendar.yearMonth || calendar.year <= 0 || calendar.month < 1 || calendar.month > 12) {
+      if (!YEAR_MONTH.test(calendar.yearMonth) || calendar.year <= 0 ||
+          calendar.year !== Number(calendar.yearMonth.slice(0, 4)) ||
+          calendar.month !== Number(calendar.yearMonth.slice(5))) {
         return NextResponse.json(
           { success: false, message: '캘린더 기준 연월을 확인해 주세요.' },
           { status: 400 }
@@ -131,7 +143,7 @@ export async function POST(request: Request) {
       }
       const { error } = await supabaseAdmin.from('site_notices').upsert(
         {
-          notice_key: CALENDAR_KEY,
+          notice_key: `${CALENDAR_KEY}_${calendar.yearMonth}`,
           title: '반별 페이지용 월간 캘린더',
           content_text: JSON.stringify(calendar),
           updated_at: now,
@@ -144,7 +156,7 @@ export async function POST(request: Request) {
 
     if (type === 'timetable') {
       const timetable = normalizeTimetable(body.item);
-      if (!timetable.yearMonth) {
+      if (!YEAR_MONTH.test(timetable.yearMonth)) {
         return NextResponse.json(
           { success: false, message: '시간표 기준 월을 확인해 주세요.' },
           { status: 400 }
@@ -152,7 +164,7 @@ export async function POST(request: Request) {
       }
       const { error } = await supabaseAdmin.from('site_notices').upsert(
         {
-          notice_key: TIMETABLE_KEY,
+          notice_key: `${TIMETABLE_KEY}_${timetable.yearMonth}`,
           title: '반별 페이지용 시간표',
           content_text: JSON.stringify(timetable),
           updated_at: now,

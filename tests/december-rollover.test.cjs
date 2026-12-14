@@ -7,7 +7,7 @@ const ts = require('typescript');
 function load(file, dependencies) {
   const loaded = { exports: {} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, { module: loaded, exports: loaded.exports, Date, URL, console,
     require: (name) => { assert.ok(name in dependencies, name); return dependencies[name]; } });
   return loaded.exports;
@@ -160,4 +160,83 @@ test('Pinned or newest-first numbered lesson cards keep their display order with
   const get = async key => (await api.board(req('/api/get-class-updates-for-student?username=fixture&classKey=' + key))).body.cards.map(card => card.id);
   assert.deepEqual(await get('800-tuthu'), ['d2','d3','d1']);
   assert.deepEqual(await get('800-monwed'), ['d4','d5','d3','d11','d10']);
+});
+
+test('Saving January class schedules keeps the December class schedules intact', async () => {
+  const rows = new Map();
+  const db = { from(table) {
+    assert.equal(table, 'site_notices');
+    const query = {
+      select() { return query; },
+      in(_, keys) { return Promise.resolve({ data: keys.flatMap(key => rows.has(key) ? [rows.get(key)] : []) }); },
+      upsert(row) { rows.set(row.notice_key, row); return Promise.resolve({ error: null }); },
+    };
+    return query;
+  } };
+  const { GET, POST } = load('app/api/student-class-schedule/route.ts', {
+    'next/server': response, '../../../lib/operating-month': operating,
+    '../../../lib/supabase-admin': { supabaseAdmin: db },
+  });
+  const get = (month) => GET({ url: 'https://example.test/api/student-class-schedule?yearMonth=' + month });
+  const post = (type, item) => POST({ json: async () => ({ type, item }) });
+  rows.set('student_class_calendar', { notice_key: 'student_class_calendar', content_text: JSON.stringify({ yearMonth: '2026-12', year: 2026, month: 12, monWedDates: [2] }), updated_at: '2026-12-01T00:00:00Z' });
+  rows.set('student_class_timetable', { notice_key: 'student_class_timetable', content_text: JSON.stringify({ yearMonth: '2026-12', title: 'December' }), updated_at: '2026-12-01T00:00:00Z' });
+  assert.equal((await post('calendar', { yearMonth: '2027-01', year: 2026, month: 12 })).status, 400);
+  assert.equal((await post('calendar', { yearMonth: '2027-01', year: 2027, month: 1, monWedDates: [4, 6] })).status, 200);
+  assert.equal((await post('timetable', { yearMonth: '2027-01', title: 'January' })).status, 200);
+  assert.deepEqual((await get('2026-12')).body.calendar.monWedDates, [2]);
+  assert.equal((await get('2026-12')).body.timetable.title, 'December');
+  assert.deepEqual((await get('2027-01')).body.calendar.monWedDates, [4, 6]);
+  assert.equal((await get('2027-01')).body.timetable.title, 'January');
+  assert.equal((await get('2027-02')).body.calendar, null);
+  assert.equal((await get('2027-02')).body.timetable, null);
+});
+
+test('The December class-board view can show January schedules without changing the class month', () => {
+  let stateIndex, requestedSelection, monthData;
+  const jsx = (type, props) => ({ type, props });
+  const { default: StudentBoard } = load('app/student/components/StudentClassPage.tsx', {
+    'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'fragment' },
+    'next/link': 'link',
+    'next/navigation': { useRouter: () => ({ push() {} }) },
+    react: {
+      useEffect() {},
+      useMemo: (fn) => fn(),
+      useState(initial) {
+        const slot = stateIndex++;
+        const overrides = {
+          0: { id: 'fixture', name: 'Fixture' }, 1: '2026-12', 2: false, 4: '',
+          5: true, 7: { boardMonth: '2026-12', byMonth: monthData }, 8: requestedSelection,
+        };
+        return [overrides[slot] ?? initial, (value) => { if (slot === 8) requestedSelection = value; }];
+      },
+    },
+    '../../../lib/operating-month': operating,
+    './StudentClassSchedule': { StudentClassCalendar: 'calendar-component', StudentClassTimetable: 'timetable-component' },
+  });
+  function walk(node) {
+    if (Array.isArray(node)) return node.flatMap(walk);
+    if (!node || typeof node !== 'object') return [];
+    return [node, ...walk(node.props?.children)];
+  }
+  const render = () => { stateIndex = 0; return walk(StudentBoard({ classKey: '800-tuthu', title: '800 화목반' })); };
+  const december = { calendar: { yearMonth: '2026-12' }, timetable: { yearMonth: '2026-12' } };
+  const january = { calendar: { yearMonth: '2027-01' }, timetable: { yearMonth: '2027-01' } };
+  monthData = { '2026-12': december, '2027-01': january };
+  let nodes = render();
+  assert.ok(nodes.some(n => n.type === 'calendar-component' && n.props.item === december.calendar));
+  const next = nodes.find(n => n.type === 'button' && n.props.children === '2027년 1월');
+  assert.ok(next);
+  next.props.onClick();
+  nodes = render();
+  assert.ok(nodes.some(n => n.type === 'h1' && JSON.stringify(n.props.children).includes('12월')));
+  assert.ok(nodes.some(n => n.type === 'calendar-component' && n.props.item === january.calendar));
+  assert.ok(nodes.some(n => n.type === 'timetable-component' && n.props.item === january.timetable));
+
+  // The production scenario: January is saved but December is no longer returned.
+  requestedSelection = null;
+  monthData = { '2027-01': january };
+  nodes = render();
+  assert.ok(nodes.some(n => n.type === 'calendar-component' && n.props.item === january.calendar));
+  assert.ok(nodes.some(n => n.type === 'timetable-component' && n.props.item === january.timetable));
 });
