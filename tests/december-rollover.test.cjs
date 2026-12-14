@@ -16,7 +16,7 @@ const plain = x => JSON.parse(JSON.stringify(x));
 const operating = load('lib/operating-month.ts', {});
 const visibility = load('lib/student-board-visibility.ts', { './operating-month': operating });
 const response = { NextResponse: { json: (body, options = {}) => ({ body: plain(body), status: options.status || 200 }) } };
-function setup(grants) {
+function setup(grants, ranges = new Map(), cards = []) {
   const account = { student_id: 'fixture-id', username: 'fixture', password: 'fixture-password', name: 'Fixture', is_active: true, month_key: '2026-11', class_key: '600-monwed', class_keys: ['600-monwed'] };
   const document = { rows: Object.entries(grants).map(([year_month, class_keys]) => ({ student_id: account.student_id, username: account.username, year_month, class_keys })) };
   const reads = [];
@@ -35,7 +35,7 @@ function setup(grants) {
           return Promise.resolve({ data: account }).then(resolve);
         }
         assert.equal(table, 'class_updates');
-        return Promise.resolve({ data: { year_month: filters.year_month, class_key: filters.class_key, global_notice_text: '', cards: [] } }).then(resolve);
+        return Promise.resolve({ data: { year_month: filters.year_month, class_key: filters.class_key, global_notice_text: '', cards } }).then(resolve);
       },
     }; return q;
   } };
@@ -43,7 +43,7 @@ function setup(grants) {
   const dependencies = { 'next/server': response, '../../../lib/supabase-admin': { supabaseAdmin: client },
     '../../../lib/operating-month': operating, '../../../lib/student-board-visibility': visibility,
     '../../../lib/student-month-permissions': permissions,
-    '../../../lib/student-class-access-ranges': { accessRangeKey: (...parts) => parts.join('__'), fetchStudentClassAccessRanges: async () => ({ byKey: new Map(), error: null }) } };
+    '../../../lib/student-class-access-ranges': { accessRangeKey: (...parts) => parts.join('__'), fetchStudentClassAccessRanges: async () => ({ byKey: ranges, error: null }) } };
   return { reads,
     login: load('app/api/student-login/route.ts', dependencies).POST,
     boards: load('app/api/get-student-boards/route.ts', dependencies).GET,
@@ -127,4 +127,37 @@ test('Student schedules reuse existing December data and do not show it on Novem
   const november = await GET({ url: 'https://example.test/api/student-class-schedule?yearMonth=2026-11' });
   assert.equal(november.body.calendar, null);
   assert.equal(november.body.timetable, null);
+});
+
+test('Actual student API enforces an inclusive end card on every response shape', async () => {
+  const days = ['id1', 'id2', 'id3', 'id4', 'added-later'].map((id, i) => ({ id, dayLabel: 'Day ' + (i + 1) }));
+  const range = new Map([
+    ['fixture-id__2026-12__800-tuthu', { endCardId: 'id3', startCardId: null, startOrder: null }],
+    ['fixture-id__2026-12__600-monwed', { startCardId: 'id3', startOrder: 3 }],
+  ]);
+  const api = setup({ '2026-12': ['800-tuthu', '600-monwed'] }, range, days);
+  const get = (classKey) => api.board(req('/api/get-class-updates-for-student?username=fixture&classKey=' + classKey));
+  const ids = (list) => list.map(card => card.id);
+  const until = await get('800-tuthu');
+  assert.equal(until.status, 200);
+  for (const list of [until.body.cards, until.body.items, until.body.data, until.body.item.cards, until.body.classUpdate.cards, until.body.updates['800-tuthu'].cards]) {
+    assert.deepEqual(ids(list), ['id1', 'id2', 'id3']);
+  }
+  assert.deepEqual(ids((await get('600-monwed')).body.cards), ['id3', 'id4', 'added-later']);
+  range.set('fixture-id__2026-12__800-tuthu', { endCardId: 'deleted' });
+  assert.deepEqual((await get('800-tuthu')).body.cards, []);
+  range.delete('fixture-id__2026-12__800-tuthu');
+  assert.deepEqual(ids((await get('800-tuthu')).body.cards), ids(days));
+});
+
+test('Pinned or newest-first numbered lesson cards keep their display order without changing access boundaries', async () => {
+  const dayCards = [4, 2, 5, 3, 1, 11, 10].map(n => ({ id: 'd' + n, dayLabel: 'Day ' + n }));
+  const ranges = new Map([
+    ['fixture-id__2026-12__800-tuthu', { endCardId: 'd3' }],
+    ['fixture-id__2026-12__800-monwed', { startCardId: 'd3', startOrder: 4 }],
+  ]);
+  const api = setup({ '2026-12': ['800-monwed', '800-tuthu'] }, ranges, dayCards);
+  const get = async key => (await api.board(req('/api/get-class-updates-for-student?username=fixture&classKey=' + key))).body.cards.map(card => card.id);
+  assert.deepEqual(await get('800-tuthu'), ['d2','d3','d1']);
+  assert.deepEqual(await get('800-monwed'), ['d4','d5','d3','d11','d10']);
 });

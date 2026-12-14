@@ -355,3 +355,77 @@ test('Student board policy exposes the December operating month only', () => {
   assert.equal(visibility.isStudentBoardMonthVisible('2026-12'), true);
   assert.deepEqual(plain(visibility.buildStudentBoardLinks(map)).map(x => [x.yearMonth, x.classKey]), [['2026-12', '800-tuthu']]);
 });
+
+test('Ending card changes save independently and clearing the setting persists', () => {
+  const before = { studentId: 's1', id: 'fixture', name: 'Fixture', password: 'fixture', monthKey: '2026-12', expiresAt: '', isActive: true };
+  const draft = (id) => ({ ...before, classAccessRanges: { '2026-12': { '800-tuthu': { endCardId: id } } } });
+  const change = buildStudentSavePlan([draft('end-3')], [before], '2026-12');
+  assert.deepEqual(plain(change.ranges), [{
+    studentId: 's1', yearMonth: '2026-12', classKey: '800-tuthu',
+    endCardId: 'end-3', startCardId: null, startOrder: null,
+  }]);
+  assert.equal(change.accountItems.length, 0);
+  assert.equal(change.permissions.length, 0);
+  const clear = buildStudentSavePlan([draft(null)], [draft('end-3')], '2026-12');
+  assert.equal(clear.ranges.length, 1);
+  assert.equal(clear.ranges[0].endCardId, null);
+});
+
+test('Ending card round-trips on the original table and fallback without schema changes', async () => {
+  for (const legacy of [false, true]) {
+    const tableRows = new Map(), notices = new Map();
+    let writes = 0;
+    const supabaseAdmin = { from(table) {
+      const filters = {};
+      let payload;
+      const q = {
+        select(columns) { assert.ok(!columns.includes('end_card_id')); return q; },
+        eq(key, value) { filters[key] = value; return q; },
+        maybeSingle() { return q; },
+        upsert(value) { payload = value; return q; },
+        then(resolve, reject) {
+          return Promise.resolve().then(() => {
+            if (table === 'class_updates') return {
+              data: filters.year_month === '2026-12' ? { cards: [{ id: 'd1' }, { id: 'd2' }, { id: 'd3' }] } : null,
+            };
+            if (table === 'site_notices') {
+              if (payload) { notices.set(payload.notice_key, payload); writes++; return {}; }
+              return { data: notices.get(filters.notice_key) ?? null };
+            }
+            assert.equal(table, 'student_class_access_ranges');
+            if (legacy) return { error: { code: 'PGRST205' } };
+            if (payload) {
+              for (const row of payload) {
+                assert.deepEqual(Object.keys(row).sort(), ['class_key', 'start_card_id', 'start_order', 'student_id', 'updated_at', 'year_month']);
+                tableRows.set([row.student_id, row.year_month, row.class_key].join('__'), row);
+              }
+              writes++;
+              return {};
+            }
+            return { data: [...tableRows.values()].filter(row => !filters.student_id || row.student_id === filters.student_id) };
+          }).then(resolve, reject);
+        },
+      };
+      return q;
+    } };
+    const repo = () => load('lib/student-class-access-ranges.ts', { './supabase-admin': { supabaseAdmin } });
+    const entry = { studentId: 's1', yearMonth: '2026-12', classKey: '800-tuthu', startCardId: null, startOrder: null, endCardId: 'd3' };
+    const other = { ...entry, classKey: '600-monwed', startCardId: 'd2', startOrder: 2, endCardId: null };
+    assert.equal((await repo().upsertStudentClassAccessRanges([entry, other])).rowsWritten, 2);
+    const saved = (await repo().fetchStudentClassAccessRanges('s1')).byKey;
+    assert.equal(saved.get('s1__2026-12__800-tuthu').endCardId, 'd3');
+    assert.equal(saved.get('s1__2026-12__600-monwed').startCardId, 'd2');
+    const raw = legacy ? JSON.parse(notices.get('student_class_access_ranges').content_text).rows[0] : tableRows.get('s1__2026-12__800-tuthu');
+    assert.ok(raw.start_card_id !== 'd3');
+    // The previous version attempts a matching start ID, then the start order.
+    assert.equal(['d1', 'd2', 'd3'].findIndex(id => id === raw.start_card_id), -1);
+    assert.deepEqual(['d1', 'd2', 'd3'].filter((_, index) => index + 1 >= raw.start_order), []);
+    const before = writes;
+    assert.ok((await repo().upsertStudentClassAccessRanges([{ ...entry, yearMonth: '2026-11' }])).error);
+    assert.equal(writes, before);
+    assert.equal((await repo().upsertStudentClassAccessRanges([{ ...entry, endCardId: null }])).rowsWritten, 1);
+    const cleared = (await repo().fetchStudentClassAccessRanges('s1')).byKey;
+    assert.equal(cleared.get('s1__2026-12__800-tuthu').endCardId, null);
+    assert.equal(cleared.get('s1__2026-12__600-monwed').startCardId, 'd2');
+  }
+});

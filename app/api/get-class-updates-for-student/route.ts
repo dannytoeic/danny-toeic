@@ -243,15 +243,42 @@ function normalizeCardForStudent(raw: unknown, classKey: ClassKey) {
   };
 }
 
+function getLessonDay(label: string) {
+  const match = label.trim().match(/^day\s*(\d+)\b/i);
+  const day = match ? Number(match[1]) : NaN;
+  return Number.isSafeInteger(day) && day > 0 ? day : null;
+}
+
 function filterCardsByAccessRange(
   cards: ReturnType<typeof normalizeCardForStudent>[],
   range:
     | {
+        endCardId?: string | null;
         startCardId: string | null;
         startOrder: number | null;
       }
     | null
 ) {
+  const endCardId = String(range?.endCardId ?? '').trim();
+  if (endCardId) {
+    const endIndex = cards.findIndex((card) => String(card.id ?? '').trim() === endCardId);
+    // A deleted or unknown boundary must never unlock the entire class.
+    if (endIndex < 0) return [];
+    const boundary = cards[endIndex];
+    const endDay = getLessonDay(boundary.dayLabel);
+    if (endDay !== null) {
+      return cards.filter((card, index) => {
+        const day = getLessonDay(card.dayLabel);
+        return index === endIndex || (day !== null && day <= endDay);
+      });
+    }
+    // Older/non-numbered boards use creation time, not pin/display order.
+    const cutoff = Date.parse(boundary.createdAt);
+    return cards.filter((card, index) =>
+      index === endIndex || (Number.isFinite(cutoff) && Date.parse(card.createdAt) < cutoff)
+    );
+  }
+
   if (!range?.startCardId && !range?.startOrder) {
     return cards;
   }
@@ -262,6 +289,13 @@ function filterCardsByAccessRange(
     : -1;
 
   if (startIndex >= 0) {
+    const startDay = getLessonDay(cards[startIndex].dayLabel);
+    if (startDay !== null) {
+      return cards.filter((card, index) => {
+        const day = getLessonDay(card.dayLabel);
+        return day === null ? index >= startIndex : day >= startDay;
+      });
+    }
     return cards.slice(startIndex);
   }
 
