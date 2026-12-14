@@ -130,7 +130,7 @@ test('Student schedules reuse existing December data and do not show it on Novem
 });
 
 test('Actual student API enforces an inclusive end card on every response shape', async () => {
-  const days = ['id1', 'id2', 'id3', 'id4', 'added-later'].map(id => ({ id }));
+  const days = ['id1', 'id2', 'id3', 'id4', 'added-later'].map((id, i) => ({ id, dayLabel: 'Day ' + (i + 1) }));
   const range = new Map([
     ['fixture-id__2026-12__800-tuthu', { endCardId: 'id3', startCardId: null, startOrder: null }],
     ['fixture-id__2026-12__600-monwed', { startCardId: 'id3', startOrder: 3 }],
@@ -148,4 +148,16 @@ test('Actual student API enforces an inclusive end card on every response shape'
   assert.deepEqual((await get('800-tuthu')).body.cards, []);
   range.delete('fixture-id__2026-12__800-tuthu');
   assert.deepEqual(ids((await get('800-tuthu')).body.cards), ids(days));
+});
+
+test('Pinned or newest-first numbered lesson cards keep their display order without changing access boundaries', async () => {
+  const dayCards = [4, 2, 5, 3, 1, 11, 10].map(n => ({ id: 'd' + n, dayLabel: 'Day ' + n }));
+  const ranges = new Map([
+    ['fixture-id__2026-12__800-tuthu', { endCardId: 'd3' }],
+    ['fixture-id__2026-12__800-monwed', { startCardId: 'd3', startOrder: 4 }],
+  ]);
+  const api = setup({ '2026-12': ['800-monwed', '800-tuthu'] }, ranges, dayCards);
+  const get = async key => (await api.board(req('/api/get-class-updates-for-student?username=fixture&classKey=' + key))).body.cards.map(card => card.id);
+  assert.deepEqual(await get('800-tuthu'), ['d2','d3','d1']);
+  assert.deepEqual(await get('800-monwed'), ['d4','d5','d3','d11','d10']);
 });
