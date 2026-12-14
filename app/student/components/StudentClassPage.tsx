@@ -3,13 +3,27 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { OPERATING_YEAR_MONTH } from '../../../lib/operating-month';
+import { formatYearMonth, OPERATING_YEAR_MONTH } from '../../../lib/operating-month';
 import {
   StudentClassCalendar,
   StudentClassCalendarItem,
   StudentClassTimetable,
   StudentClassTimetableItem,
 } from './StudentClassSchedule';
+
+type ClassSchedule = {
+  calendar: StudentClassCalendarItem | null;
+  timetable: StudentClassTimetableItem | null;
+};
+
+function nextScheduleMonth(yearMonth: string) {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(yearMonth);
+  if (!match) return yearMonth;
+  const month = Number(match[2]);
+  return month === 12
+    ? `${Number(match[1]) + 1}-01`
+    : `${match[1]}-${String(month + 1).padStart(2, '0')}`;
+}
 
 type LoggedInStudent = {
   id: string;
@@ -295,8 +309,9 @@ export default function StudentClassPage({
   const [message, setMessage] = useState('수업 카드를 불러오는 중...');
   const [isMobile, setIsMobile] = useState(false);
   const [promotionArea, setPromotionArea] = useState<PromotionArea | null>(null);
-  const [classCalendar, setClassCalendar] = useState<StudentClassCalendarItem | null>(null);
-  const [classTimetable, setClassTimetable] = useState<StudentClassTimetableItem | null>(null);
+  const [schedules, setSchedules] = useState<{ boardMonth: string; byMonth: Record<string, ClassSchedule> } | null>(null);
+  const [selectedSchedule, setSelectedSchedule] = useState<{ boardMonth: string; month: string } | null>(null);
+  const nextMonth = nextScheduleMonth(yearMonth);
 
   useEffect(() => {
     function updateViewport() {
@@ -417,21 +432,39 @@ export default function StudentClassPage({
   useEffect(() => {
     if (isChecking) return;
 
-    async function fetchClassSchedule() {
+    let active = true;
+    const months = [...new Set([yearMonth, nextMonth])];
+
+    async function fetchClassSchedule(month: string): Promise<[string, ClassSchedule]> {
       try {
-        const response = await fetch(`/api/student-class-schedule?yearMonth=${encodeURIComponent(yearMonth)}`, { cache: 'no-store' });
+        const response = await fetch(`/api/student-class-schedule?yearMonth=${encodeURIComponent(month)}`, { cache: 'no-store' });
         const result = await response.json();
-        if (result.success) {
-          setClassCalendar(result.calendar?.yearMonth ? result.calendar : null);
-          setClassTimetable(result.timetable?.yearMonth ? result.timetable : null);
+        if (response.ok && result.success) {
+          return [month, {
+            calendar: result.calendar?.yearMonth === month ? result.calendar : null,
+            timetable: result.timetable?.yearMonth === month ? result.timetable : null,
+          }];
         }
       } catch (error) {
         console.error('student class schedule fetch error:', error);
       }
+      return [month, { calendar: null, timetable: null }];
     }
 
-    fetchClassSchedule();
-  }, [isChecking, yearMonth]);
+    void Promise.all(months.map(fetchClassSchedule)).then((entries) => {
+      if (active) setSchedules({ boardMonth: yearMonth, byMonth: Object.fromEntries(entries) });
+    });
+    return () => { active = false; };
+  }, [isChecking, yearMonth, nextMonth]);
+
+  const scheduleByMonth = schedules?.boardMonth === yearMonth ? schedules.byMonth : {};
+  const availableScheduleMonths = [...new Set([yearMonth, nextMonth])].filter(
+    (month) => scheduleByMonth[month]?.calendar || scheduleByMonth[month]?.timetable
+  );
+  const selectedMonth = selectedSchedule?.boardMonth === yearMonth && availableScheduleMonths.includes(selectedSchedule.month)
+    ? selectedSchedule.month
+    : availableScheduleMonths[0];
+  const classSchedule = selectedMonth ? scheduleByMonth[selectedMonth] : null;
 
   const pageData = updates[classKey];
   const cards = useMemo<StudentApiCard[]>(() => {
@@ -756,11 +789,21 @@ export default function StudentClassPage({
           ) : null}
         </section>
 
-        {classCalendar || classTimetable ? (
-          <div style={{ display: 'grid', gap: isMobile ? '16px' : '22px', marginBottom: isMobile ? '20px' : '28px' }}>
-            {classCalendar ? <StudentClassCalendar item={classCalendar} isMobile={isMobile} /> : null}
-            {classTimetable ? <StudentClassTimetable item={classTimetable} isMobile={isMobile} /> : null}
-          </div>
+        {classSchedule ? (
+          <section aria-label="반별 일정" style={{ display: 'grid', gap: isMobile ? '16px' : '22px', marginBottom: isMobile ? '20px' : '28px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <strong>{formatYearMonth(selectedMonth)} 수업 일정{selectedMonth !== yearMonth ? ' (미리보기)' : ''}</strong>
+              {availableScheduleMonths.length > 1 ? availableScheduleMonths.map((month) => (
+                <button key={month} type="button" aria-pressed={selectedMonth === month}
+                  onClick={() => setSelectedSchedule({ boardMonth: yearMonth, month })}
+                  style={{ ...vocaButtonStyle, minHeight: '44px', width: 'auto', padding: '8px 14px', cursor: 'pointer', opacity: selectedMonth === month ? 1 : 0.75 }}>
+                  {formatYearMonth(month)}
+                </button>
+              )) : null}
+            </div>
+            {classSchedule.calendar ? <StudentClassCalendar item={classSchedule.calendar} isMobile={isMobile} /> : null}
+            {classSchedule.timetable ? <StudentClassTimetable item={classSchedule.timetable} isMobile={isMobile} /> : null}
+          </section>
         ) : null}
 
         <section
