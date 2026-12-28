@@ -68,17 +68,29 @@ function mapRowToItem(row: MonthlyCalendarRow) {
 }
 
 export async function GET(request: NextRequest) {
-  const yearMonth = normalizeYearMonth(request.nextUrl.searchParams.get('yearMonth'));
+  const requestedMonth = request.nextUrl.searchParams.get('yearMonth');
+  const yearMonth = normalizeYearMonth(requestedMonth);
   try {
-    const { data, error } = await supabaseAdmin
-      .from('monthly_calendar')
-      .select(
-        'year_month, year, month, mon_wed_dates, tue_thu_dates, special_dates, d1_special_dates, toeic_test_dates, memo, is_current, created_at, updated_at'
-      )
-      .eq('year_month', yearMonth)
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    // The public homepage and schedule admin pages follow the month selected
+    // by the saved schedule, independently of the student board operating month.
+    const readSchedule = (column: 'year_month' | 'is_current', value: string | boolean) =>
+      supabaseAdmin
+        .from('monthly_calendar')
+        .select(
+          'year_month, year, month, mon_wed_dates, tue_thu_dates, special_dates, d1_special_dates, toeic_test_dates, memo, is_current, created_at, updated_at'
+        )
+        .eq(column, value)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+    let { data, error } = requestedMonth
+      ? await readSchedule('year_month', yearMonth)
+      : await readSchedule('is_current', true);
+
+    if (!requestedMonth && !data && !error) {
+      ({ data, error } = await readSchedule('year_month', yearMonth));
+    }
 
     if (error) {
       console.error('get-monthly-calendar current error:', error);

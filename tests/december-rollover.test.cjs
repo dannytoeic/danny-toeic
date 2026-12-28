@@ -89,11 +89,11 @@ test('Monthly APIs select the requested month and never fall back to November', 
   for (const kind of ['calendar', 'timetable']) {
     const reads = [];
     const client = { from(table) {
-      let month;
-      const q = { select() { return q; }, eq(key, value) { assert.equal(key, 'year_month'); month = value; return q; },
+      let filter, month;
+      const q = { select() { return q; }, eq(key, value) { filter = key; month = value; return q; },
         order() { return q; }, limit() { return q; }, maybeSingle() {
-          reads.push({ table, month });
-          return Promise.resolve({ data: month === '2026-11' ? { year_month: month, year: 2026, month: 11, rows: [] } : null });
+          reads.push({ table, filter, month });
+          return Promise.resolve({ data: filter === 'year_month' && month === '2026-11' ? { year_month: month, year: 2026, month: 11, rows: [] } : null });
         } };
       return q;
     } };
@@ -104,7 +104,7 @@ test('Monthly APIs select the requested month and never fall back to November', 
     assert.equal((await GET(req('/api/schedule'))).body.item, null);
     const november = await GET(req('/api/schedule?yearMonth=2026-11'));
     assert.equal(november.body.item.yearMonth, '2026-11');
-    assert.deepEqual(reads.map(x => x.month), ['2026-12', '2026-11']);
+    assert.deepEqual(reads.map(x => [x.filter, x.month]), [['is_current', true], ['year_month', '2026-12'], ['year_month', '2026-11']]);
   }
 });
 
@@ -239,4 +239,41 @@ test('The December class-board view can show January schedules without changing 
   nodes = render();
   assert.ok(nodes.some(n => n.type === 'calendar-component' && n.props.item === january.calendar));
   assert.ok(nodes.some(n => n.type === 'timetable-component' && n.props.item === january.timetable));
+});
+
+test('Homepage calendar and timetable follow the saved current schedule without moving the student operating month', async () => {
+  for (const [route, table] of [
+    ['get-monthly-calendar','monthly_calendar'],
+    ['get-monthly-timetable','monthly_timetable'],
+  ]) {
+    const rows = [
+      { year_month: '2026-12', year: 2026, month: 12, title: 'December', is_current: false, updated_at: '2026-12-01' },
+      { year_month: '2027-01', year: 2027, month: 1, title: 'January', is_current: true, updated_at: '2026-12-28' },
+    ];
+    const db = { from(name) {
+      assert.equal(name, table);
+      let result = [...rows];
+      const q = {
+        select() { return q; },
+        eq(key, value) { result = result.filter(row => row[key] === value); return q; },
+        order() { result.sort((a,b) => b.updated_at.localeCompare(a.updated_at)); return q; },
+        limit(n) { result = result.slice(0,n); return q; },
+        maybeSingle() { return Promise.resolve({data: result[0] || null, error: null}); },
+      };
+      return q;
+    }};
+    const {GET} = load('app/api/' + route + '/route.ts', {
+      'next/server': response,
+      '../../../lib/operating-month': operating,
+      '../../../lib/supabase-admin': {supabaseAdmin: db},
+    });
+    const get = (suffix='') => GET(req('/api/' + route + suffix));
+    assert.equal((await get()).body.item.yearMonth, '2027-01');
+    assert.equal((await get('?yearMonth=2026-12')).body.item.yearMonth, '2026-12');
+    assert.equal((await get('?yearMonth=2027-01')).body.item.yearMonth, '2027-01');
+    assert.equal((await get('?yearMonth=2027-02')).body.item, null);
+    rows[1].is_current = false;
+    assert.equal((await get()).body.item.yearMonth, '2026-12');
+    assert.equal(operating.OPERATING_YEAR_MONTH, '2026-12');
+  }
 });
