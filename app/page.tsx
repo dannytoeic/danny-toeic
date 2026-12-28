@@ -325,6 +325,10 @@ export default function HomePage() {
   }
 
   function renderCalendarSection(isMobile: boolean) {
+    const monWedDays = new Set(calendarItem?.monWedDates ?? []);
+    const tueThuDays = new Set(calendarItem?.tueThuDates ?? []);
+    const regularDays = new Set([...monWedDays, ...tueThuDays]);
+    const all600Days = new Set([...regularDays, ...(calendarItem?.sixHundredOnlyDates ?? [])]);
     const board = (
       <div
         style={{
@@ -655,8 +659,8 @@ export default function HomePage() {
                 lineHeight: 1.55,
               }}
             >
-              <div>600반: 18일 수업 (월수 9일 / 화목 9일)</div>
-              <div>800반: 16일 수업 (월수 8일 / 화목 8일)</div>
+              <div>600반: 정규 {regularDays.size}일 / 추가수업 포함 {all600Days.size}일</div>
+              <div>800반: {regularDays.size}일 수업 (월수 {monWedDays.size}일 / 화목 {tueThuDays.size}일)</div>
               <div>600반 추가수업: 테두리 원으로 표시</div>
             </div>
           </>
