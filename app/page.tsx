@@ -1163,6 +1163,24 @@ export default function HomePage() {
           >
             월간 일정과 시간표를 먼저 확인하신 뒤, 수강생 로그인을 진행해 주세요.
           </p>
+          <Link
+            href="/courses"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              marginTop: 14,
+              padding: '11px 16px',
+              borderRadius: 9,
+              backgroundColor: '#154f42',
+              color: '#fff',
+              fontSize: 15,
+              fontWeight: 700,
+              textDecoration: 'none',
+            }}
+          >
+            처음 오신 분? 데니토익 수강 안내 보기 →
+          </Link>
         </header>
 
         {renderPagodaWeekSection()}
