@@ -10,6 +10,7 @@ const review = 'https://blog.naver.com/jinwoo0/224532305657';
 const originalReview = 'https://m.pagoda21.com/mpagoda21/review/ReviewDetailPage.do?brancode=30&idx=391444';
 const pinned600 = 'https://www.instagram.com/p/Dd5NJKbnXbn/';
 const pinnedHigh = 'https://www.instagram.com/p/Dd31EzKnT84/';
+const kakaoChannel = 'https://pf.kakao.com/_thqjG';
 const title = '부산대 토익학원 | 파고다 데니토익 600·800반 수강 안내';
 const description = '부산대역 인근 파고다 데니토익. 토익 초보 600반부터 실전 800반까지 수업 방식, 개강 일정, 수강후기와 공식 수강신청 방법을 확인하세요.';
 
@@ -49,7 +50,7 @@ export default function CoursesPage() {
               <h1>부산대 토익,<br/>기초부터 <em>실전까지.</em></h1>
               <p className={styles.subtitle}>토익은 시험장 밖에서 시나리오를 짜고,<br className={styles.desktopBreak}/> 시험장에서는 대본대로 움직이는 겁니다.</p>
               <p className={styles.intro}>문장을 보는 방법부터 문제풀이 순서까지. 데니토익에서 토익 초보를 위한 600반과 실전 800반을 만나보세요.</p>
-              <div className={styles.heroActions}><a className={styles.primary} href={courseList}>파고다 공식 수강신청 <span aria-hidden="true">↗</span></a><a className={styles.secondary} href="#classes">나에게 맞는 반 보기 <span aria-hidden="true">↓</span></a></div>
+              <div className={styles.heroActions}><a className={styles.primary} href={courseList}>파고다 공식 수강신청 <span aria-hidden="true">↗</span></a><a className={styles.kakaoButton} href={kakaoChannel}>카카오톡 1:1 상담 <span aria-hidden="true">↗</span></a><a className={styles.secondary} href="#classes">나에게 맞는 반 보기 <span aria-hidden="true">↓</span></a></div>
               {january && <p className={styles.opening}><span>2027년 1월</span> 1월 4일 개강 · 1·2월 수강 과정은 공식 강좌 안내에서 확인</p>}
             </div>
             <div className={styles.heroVisual} aria-label="600반 기초부터, 800반 실전까지">
@@ -138,7 +139,7 @@ export default function CoursesPage() {
           <div className={styles.shell}>
             <p className={styles.kicker}>04 / FAQ</p><h2>수업 전 자주 묻는 질문</h2>
             <div className={styles.faq}>
-              <details><summary>토익을 처음 공부하는데 어느 반을 들어야 할까요?</summary><p>600반에서는 문장을 보는 방법부터 토익의 기본 문법과 유형별 공략법을 다룹니다. 현재 점수와 목표에 맞는 강좌는 카카오톡에서 데니토익을 검색해 상담할 수 있습니다.</p></details>
+              <details><summary>토익을 처음 공부하는데 어느 반을 들어야 할까요?</summary><p>600반에서는 문장을 보는 방법부터 토익의 기본 문법과 유형별 공략법을 다룹니다. 현재 점수와 목표에 맞는 강좌는 <a className={styles.textLink} href={kakaoChannel}>데니토익 카카오톡 채널</a>에서 상담할 수 있습니다.</p></details>
               <details><summary>결석하면 수업을 보충할 수 있나요?</summary><p>수강생은 전용 학습 홈페이지를 통해 수업 녹화 영상과 복습 자료 등을 이용할 수 있습니다. 교차 수강이나 보충 방법은 수업 일정에 맞춰 데니쌤께 문의해 주세요.</p></details>
               <details><summary>수강신청은 어디에서 할 수 있나요?</summary><p>이 페이지의 공식 수강신청 버튼을 통해 파고다 부산대 데니토익 강좌와 수강료를 확인할 수 있습니다. 신청과 결제는 파고다 공식 홈페이지에서 진행됩니다.</p></details>
               <details><summary>학원은 어디에 있나요?</summary><p>파고다어학원 부산대점에서 현장 수업을 진행합니다. 부산대역에서 도보로 가까운 위치입니다. 자세한 위치와 강사 정보는 파고다 공식 강사 페이지에서 확인하세요.</p></details>
@@ -147,8 +148,8 @@ export default function CoursesPage() {
         </section>
         <section className={styles.cta}>
           <div className={styles.shell + ' ' + styles.ctaInner}>
-            <div><p className={styles.kicker}>DANNY TOEIC</p><h2>시험장에서 실행할 수 있는<br/>나만의 토익 공략법을 준비하세요.</h2><p>수강 상담: 카카오톡 채널에서 <strong>데니토익</strong> 검색</p></div>
-            <a className={styles.ctaButton} href={courseList}>파고다 데니토익 수강신청 ↗</a>
+            <div><p className={styles.kicker}>DANNY TOEIC</p><h2>시험장에서 실행할 수 있는<br/>나만의 토익 공략법을 준비하세요.</h2><p>내게 맞는 반과 수강 일정이 궁금하다면 데니쌤에게 직접 상담해 보세요.</p></div>
+            <div className={styles.ctaActions}><a className={styles.kakaoButton} href={kakaoChannel}>카카오톡 1:1 상담 ↗</a><a className={styles.ctaButton} href={courseList}>파고다 데니토익 수강신청 ↗</a></div>
           </div>
         </section>
       </main>
