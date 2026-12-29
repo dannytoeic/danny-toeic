@@ -153,7 +153,7 @@ export default function CoursesPage() {
           </div>
         </section>
       </main>
-      <footer className={styles.footer}><div className={styles.shell}><strong>데니토익 · 파고다 부산대</strong><p>본 페이지는 데니토익 강좌 안내입니다. 수강신청 및 결제는 파고다 공식 홈페이지에서 이루어집니다.</p><div><a href={instructor}>파고다 공식 강사 소개</a><a href="https://blog.naver.com/jinwoo0">네이버 블로그</a><Link href="/">수강생 학습 홈페이지</Link></div></div></footer>
+      <footer className={styles.footer}><div className={styles.shell}><strong>데니토익 · 파고다 부산대</strong><p>본 페이지는 데니토익 강좌 안내입니다. 수강신청 및 결제는 파고다 공식 홈페이지에서 이루어집니다.</p><div><a href={instructor}>파고다 공식 강사 소개</a><a href="https://blog.naver.com/jinwoo0">네이버 블로그</a><a href="https://www.instagram.com/danny_toeic/">인스타그램</a><a href="https://clip.naver.com/@danny_toeic">네이버 클립</a><a href={kakaoChannel}>카카오톡 상담</a><Link href="/">수강생 학습 홈페이지</Link></div></div></footer>
     </div>
   );
 }

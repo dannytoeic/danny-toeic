@@ -4,6 +4,21 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+// Naver Search Advisor's related-channel markup belongs on the site root.
+const dannyChannelMetadata = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: '데니토익',
+  alternateName: '데니성',
+  url: 'https://danny-toeic.vercel.app/',
+  sameAs: [
+    'https://blog.naver.com/jinwoo0',
+    'https://www.instagram.com/danny_toeic/',
+    'https://clip.naver.com/@danny_toeic',
+    'https://pf.kakao.com/_thqjG',
+  ],
+};
+
 type LoggedInStudent = {
   id: string;
   name: string;
@@ -1138,6 +1153,7 @@ export default function HomePage() {
           boxSizing: 'border-box',
         }}
       >
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(dannyChannelMetadata) }} />
         <header>
           <p className="heroTagline">
             답답해서 쌤이 직접 만든 홈페이지
