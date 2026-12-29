@@ -8,6 +8,8 @@ const courseList = 'https://www.pagoda21.com/pagoda21/speaker/30/SJW14/SpeakerDe
 const instructor = 'https://www.pagoda21.com/pagoda21/speaker/30/SJW14/SpeakerDetailPage.do?pageNo=1&tabNo=1&subjcode=260#tab0';
 const review = 'https://blog.naver.com/jinwoo0/224532305657';
 const originalReview = 'https://m.pagoda21.com/mpagoda21/review/ReviewDetailPage.do?brancode=30&idx=391444';
+const pinned600 = 'https://www.instagram.com/p/Dd5NJKbnXbn/';
+const pinnedHigh = 'https://www.instagram.com/p/Dd31EzKnT84/';
 const title = '부산대 토익학원 | 파고다 데니토익 600·800반 수강 안내';
 const description = '부산대역 인근 파고다 데니토익. 토익 초보 600반부터 실전 800반까지 수업 방식, 개강 일정, 수강후기와 공식 수강신청 방법을 확인하세요.';
 
@@ -97,11 +99,39 @@ export default function CoursesPage() {
           </div>
         </section>
         <section className={styles.section} id="review">
-          <div className={styles.shell + ' ' + styles.reviewGrid}>
-            <div><p className={styles.kicker}>03 / STUDENT STORY</p><h2>처음 시작한 토익,<br/>두 달 만에 목표 달성.</h2><p className={styles.sectionIntro}>2026년 12월 26일 파고다 공식 수강후기에 올라온 실제 600반 수강 사례입니다.</p>
-              <div className={styles.reviewLinks}><a className={styles.textLink} href={review}>후기 자세히 읽기 ↗</a><a className={styles.mutedLink} href={originalReview}>파고다 후기 원문 ↗</a></div>
+          <div className={styles.shell}>
+            <p className={styles.kicker}>03 / STUDENT STORIES</p>
+            <h2>기초부터 고득점까지, 실제 수강후기</h2>
+            <p className={styles.sectionIntro}>수강생마다 출발점은 다릅니다. 실제 성적표와 수강후기를 바탕으로 데니토익에서의 변화를 소개합니다.</p>
+            <div className={styles.cardGrid + ' ' + styles.storiesGrid}>
+              <article className={styles.storyCard}>
+                <div className={styles.storyLabel}>600반 대표 수강후기</div>
+                <h3>600반에서 시작한 변화들</h3>
+                <div className={styles.scoreGrid} aria-label="개별 수강생 성적 805점, 730점, 715점, 675점">
+                  {[805,730,715,675].map((score) => <div className={styles.scoreCell} key={score}><strong>{score}</strong><span>점</span></div>)}
+                </div>
+                <p>출발점과 목표가 달랐던 네 명의 600반 수강생. 문장 구조와 문법 개념을 이해하고 문제에 적용하는 학습을 거쳐 각자의 목표에 도전했습니다.</p>
+                <a href={pinned600} className={styles.textLink}>성적표와 600반 후기 원문 보기 ↗</a>
+              </article>
+              <article className={styles.storyCard + ' ' + styles.highStory}>
+                <div className={styles.storyLabel}>데니토익 명예의 전당</div>
+                <h3>900점대 고득점 달성</h3>
+                <div className={styles.scoreGrid} aria-label="서로 다른 네 수강생 성적 955점, 955점, 955점, 940점">
+                  {[955,955,955,940].map((score, index) => <div className={styles.scoreCell} key={index}><strong>{score}</strong><span>점</span></div>)}
+                </div>
+                <p>첫 토익 955점, 800점대 목표로 시작해 955점까지 도달한 학생, 문법을 감 대신 문장 구조와 근거로 풀며 940점을 달성한 학생 등 네 명의 실제 사례입니다.</p>
+                <a href={pinnedHigh} className={styles.textLink}>성적표와 명예의 전당 후기 보기 ↗</a>
+              </article>
             </div>
-            <div className={styles.proofCard}><p>완전 노베이스에서 두 달 수강</p><strong>640<span>점</span></strong><div className={styles.visualRule}/><p>기초부터 문법을 이해하고 600점 목표를 넘겨, 다음 단계로 800반을 준비한 수강생의 사례입니다.</p><small>개별 수강생 사례이며, 결과는 학습 상황에 따라 다를 수 있습니다.</small></div>
+            <article className={styles.latestStory}>
+              <div className={styles.latestScore}><span>최근 600반 수강 사례</span><strong>640<small>점</small></strong></div>
+              <div className={styles.latestText}>
+                <h3>완전 노베이스에서 두 달 만에 목표 달성</h3>
+                <p>2026년 12월 26일 파고다 공식 수강후기. 600점 목표를 넘어 640점을 달성하고 800반을 준비한 학생의 사례입니다.</p>
+                <div className={styles.reviewLinks}><a className={styles.textLink} href={review}>후기 자세히 읽기 ↗</a><a className={styles.mutedLink} href={originalReview}>파고다 후기 원문 ↗</a></div>
+              </div>
+            </article>
+            <p className={styles.proofDisclaimer}>※ 실제 수강생의 개별 성적 및 후기입니다. 학습 상황에 따라 결과는 달라질 수 있습니다. 개인정보 보호를 위해 개인 정보는 표시하지 않습니다.</p>
           </div>
         </section>
         <section className={styles.softSection}>
