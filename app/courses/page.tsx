@@ -139,10 +139,16 @@ export default function CoursesPage() {
           <div className={styles.shell}>
             <p className={styles.kicker}>04 / FAQ</p><h2>수업 전 자주 묻는 질문</h2>
             <div className={styles.faq}>
-              <details><summary>토익을 처음 공부하는데 어느 반을 들어야 할까요?</summary><p>600반에서는 문장을 보는 방법부터 토익의 기본 문법과 유형별 공략법을 다룹니다. 현재 점수와 목표에 맞는 강좌는 <a className={styles.textLink} href={kakaoChannel}>데니토익 카카오톡 채널</a>에서 상담할 수 있습니다.</p></details>
-              <details><summary>결석하면 수업을 보충할 수 있나요?</summary><p>수강생은 전용 학습 홈페이지를 통해 수업 녹화 영상과 복습 자료 등을 이용할 수 있습니다. 교차 수강이나 보충 방법은 수업 일정에 맞춰 데니쌤께 문의해 주세요.</p></details>
-              <details><summary>수강신청은 어디에서 할 수 있나요?</summary><p>이 페이지의 공식 수강신청 버튼을 통해 파고다 부산대 데니토익 강좌와 수강료를 확인할 수 있습니다. 신청과 결제는 파고다 공식 홈페이지에서 진행됩니다.</p></details>
-              <details><summary>학원은 어디에 있나요?</summary><p>파고다어학원 부산대점에서 현장 수업을 진행합니다. 부산대역에서 도보로 가까운 위치입니다. 자세한 위치와 강사 정보는 파고다 공식 강사 페이지에서 확인하세요.</p></details>
+              <details><summary>토익을 처음 공부하는데 어느 반을 들어야 할까요?</summary><p>영어 기초가 약하거나 토익이 처음이라면 600반을 추천합니다. 문장을 보는 방법부터 시작해 품사와 문법을 이해하고 문제에 적용하는 순서로 진행합니다. 기본 문법을 알고 있지만 실전 풀이와 시간 관리에 어려움을 느낀다면 800반을 추천합니다. 현재 점수와 목표에 맞는 강좌는 <a className={styles.textLink} href={kakaoChannel}>데니토익 카카오톡 채널</a>에서 상담할 수 있습니다.</p></details>
+              <details><summary>600반은 1개월과 2개월 중 어느 과정을 선택해야 하나요?</summary><p><strong>1개월 과정(추천):</strong> 월수 A과정과 화목 B과정을 모두 수강하여 한 달 안에 기초 문법 전체 진도를 마칩니다.</p><p><strong>2개월 과정(차선책):</strong> 월수만 또는 화목만 수강하여 같은 전체 진도를 두 달에 걸쳐 마칩니다. 월화수목 모두 수강하기 어려운 분을 위한 선택입니다.</p><p>방학 시즌에 1월과 2월 강좌를 한꺼번에 신청하는 방학집중반은 위의 요일별 2개월 과정과 구분하여 생각하시면 됩니다. <a className={styles.textLink} href="https://blog.naver.com/jinwoo0/224429210253">600반·800반 및 과정 선택 가이드 자세히 보기 ↗</a></p></details>
+              <details><summary>600반 주4일과 주5일 과정은 무엇이 다른가요?</summary><p>주4일 과정은 정규 이론 및 문제풀이 수업입니다. 주5일 과정은 정규 수업에 금요일 엑기스 비법 전수 수업이 추가됩니다. 과정별 실제 수업 일정은 월간 캘린더와 공식 강좌 안내에서 확인하실 수 있습니다.</p></details>
+              <details><summary>800반에서는 어떻게 공부하나요?</summary><p>실전 문제를 통해 정답의 근거와 오답을 소거하는 과정, 파트별 풀이 순서와 시간 관리 전략을 익힙니다. 단순히 문제를 풀고 해석하는 데 그치지 않고 시험장에서 활용할 수 있는 풀이법을 훈련합니다.</p></details>
+              <details><summary>결석하거나 수업 내용을 다시 보고 싶다면?</summary><p>데니토익 전용 학습 홈페이지에서 수업 녹화 영상, 과제, 복습 자료, LC 음원과 해설 자료 등을 확인할 수 있습니다. 결석으로 놓친 수업을 보충하거나 이해가 부족한 부분을 반복 학습할 수 있습니다. 교차 수강이나 보충 방법은 수업 일정에 맞춰 데니쌤께 문의해 주세요.</p></details>
+              <details><summary>스터디·특강·모의토익도 진행하나요?</summary><p>월별 일정에 따라 스터디와 특강, 모의토익 등을 운영합니다. 세부 일정과 참여 조건은 <Link className={styles.textLink} href="/">월간 캘린더</Link>와 수강 안내에서 확인하실 수 있습니다.</p></details>
+              <details><summary>수업 시간은 어떻게 선택하나요?</summary><p>600반은 오전·오후·저녁, 800반은 오전·저녁 수업이 운영됩니다. <a className={styles.textLink} href="#schedule">최신 시간표</a>와 수강 가능한 요일을 확인한 뒤 본인의 일정에 맞는 강좌를 선택할 수 있습니다.</p></details>
+              <details><summary>수강료와 할인 혜택은 어디에서 확인하나요?</summary><p>수강료는 기간, 과정 및 적용되는 프로모션에 따라 달라집니다. <a className={styles.textLink} href={courseList}>파고다 공식 강좌 안내</a>에서 확인하실 수 있으며, 과정 선택이나 교재 관련 문의는 <a className={styles.textLink} href={kakaoChannel}>데니토익 카카오톡 채널</a>로 상담하실 수 있습니다.</p></details>
+              <details><summary>수강신청은 어디에서 할 수 있나요?</summary><p><a className={styles.textLink} href={courseList}>공식 수강신청</a> 버튼을 누르면 파고다 부산대 데니토익 강좌로 이동합니다. 신청과 결제는 파고다 공식 홈페이지에서 진행됩니다. 선택이 어려운 경우 <a className={styles.textLink} href={kakaoChannel}>데니쌤과 먼저 상담</a>한 뒤 신청하시면 됩니다.</p></details>
+              <details><summary>학원은 어디에 있나요?</summary><p>부산대역에서 도보 약 2분 거리에 있는 파고다어학원 부산대점에서 현장 수업을 진행합니다. 자세한 위치와 강사 정보는 <a className={styles.textLink} href={instructor}>파고다 공식 강사 페이지</a>에서 확인하세요.</p></details>
             </div>
           </div>
         </section>
