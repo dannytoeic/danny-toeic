@@ -542,7 +542,7 @@ export default function HomePage() {
                   calendarItem.month - 1,
                   1
                 ).toLocaleString('en-US', { month: 'long' })}`
-              : '5 May'}
+              : '월간 일정'}
           </div>
         </div>
 
@@ -1177,7 +1177,7 @@ export default function HomePage() {
               lineHeight: 1.7,
             }}
           >
-            월간 일정과 시간표를 먼저 확인하신 뒤, 수강생 로그인을 진행해 주세요.
+            부산대 파고다 데니토익 600반·800반의 월간 일정과 시간표를 먼저 확인하신 뒤, 수강생 로그인을 진행해 주세요.
           </p>
           <Link
             href="/courses"
